@@ -5,7 +5,7 @@ Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 Cada tarea: test, ver fallar, código, suite verde, commit con "MDA-1 T<n>: ...".
 `R` = criterio del spec · `←` = de qué depende · CRÍTICA = si sale mal, no se sigue · horas del equipo.
 
-- [ ] **T1** Esqueleto de la API y pytest corriendo, con un test de humo. ~1 h
+- [x] **T1** Esqueleto de la API y pytest corriendo, con un test de humo. ~1 h
 - [ ] **T2** Modelo y tabla `tickets`. **CRÍTICA.** ~2 h · ← T1
 - [ ] **T3** Crear un ticket válido (R3, R4, R5, R6). ~2 h · ← T2
 - [ ] **T4** Rechazos al crear (R1, R2). ~1 h · ← T3
