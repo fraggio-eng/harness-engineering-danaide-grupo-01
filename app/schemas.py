@@ -1,0 +1,58 @@
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, StrictStr, field_validator
+
+PRIORIDADES_VALIDAS = ("Crítica", "Alta", "Media", "Baja")
+PrioridadTicket = Literal["Crítica", "Alta", "Media", "Baja"]
+
+
+class TicketCreate(BaseModel):
+    """Esquema de entrada para crear un ticket (R1, R2)."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    cliente: StrictStr
+    titulo: StrictStr
+    categoria: StrictStr
+    prioridad: PrioridadTicket
+    descripcion: StrictStr
+
+    @field_validator("cliente", "titulo", "categoria", "descripcion")
+    @classmethod
+    def validar_y_recortar_espacios(cls, valor: str) -> str:
+        recortado = valor.strip()
+        if not recortado:
+            raise ValueError("El campo no puede estar vacío ni contener solo espacios.")
+        return recortado
+
+
+class TicketDetalleResponse(BaseModel):
+    """Esquema de salida al crear o consultar un ticket por ID (R3, R4, R7)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    cliente: str
+    titulo: str
+    categoria: str
+    prioridad: PrioridadTicket
+    descripcion: str
+    estado: str
+    asignacion: str | None
+    fecha_creacion: datetime
+
+
+class TicketResumenResponse(BaseModel):
+    """Esquema de salida para cada ítem del listado de tickets (R9 + id)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    titulo: str
+    descripcion: str
+    fecha_creacion: datetime
+    prioridad: PrioridadTicket
+    asignacion: str | None
+    estado: str
+

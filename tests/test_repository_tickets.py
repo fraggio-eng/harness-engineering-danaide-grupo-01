@@ -1,0 +1,87 @@
+from datetime import datetime
+
+
+def test_crear_dos_tickets_con_mismos_datos_genera_registros_distintos(tmp_path):
+    from sqlalchemy import select
+    from app.db import Base, create_engine_for_url, create_session_factory
+    from app.models import Ticket
+
+    db_url = f"sqlite:///{tmp_path / 'test_tickets.db'}"
+    engine = create_engine_for_url(db_url)
+    Base.metadata.create_all(bind=engine)
+    SessionLocal = create_session_factory(engine)
+
+    with SessionLocal() as session:
+        ticket_1 = Ticket(
+            cliente="Cliente Sintético SA",
+            titulo="Error en portal interno",
+            categoria="Aplicaciones",
+            prioridad="Alta",
+            descripcion="No carga la pantalla de inicio al ingresar.",
+        )
+        ticket_2 = Ticket(
+            cliente="Cliente Sintético SA",
+            titulo="Error en portal interno",
+            categoria="Aplicaciones",
+            prioridad="Alta",
+            descripcion="No carga la pantalla de inicio al ingresar.",
+        )
+        session.add_all([ticket_1, ticket_2])
+        session.commit()
+        session.refresh(ticket_1)
+        session.refresh(ticket_2)
+
+        assert ticket_1.id is not None
+        assert ticket_2.id is not None
+        assert ticket_1.id != ticket_2.id
+        assert ticket_1.seq < ticket_2.seq
+
+        todos = session.scalars(select(Ticket)).all()
+        assert len(todos) == 2
+
+    engine.dispose()
+
+
+def test_ticket_nuevo_tiene_valores_iniciales_y_sin_vencimiento_sla(tmp_path):
+    from app.db import Base, create_engine_for_url, create_session_factory
+    from app.models import Ticket
+
+    db_url = f"sqlite:///{tmp_path / 'test_defaults.db'}"
+    engine = create_engine_for_url(db_url)
+    Base.metadata.create_all(bind=engine)
+    SessionLocal = create_session_factory(engine)
+
+    with SessionLocal() as session:
+        ticket = Ticket(
+            cliente="Empresa Demo",
+            titulo="Falla en impresora de red",
+            categoria="Infraestructura",
+            prioridad="Media",
+            descripcion="La impresora del piso 2 no responde.",
+        )
+        session.add(ticket)
+        session.commit()
+        session.refresh(ticket)
+
+        assert ticket.estado == "Abierto"
+        assert ticket.asignacion is None
+        assert isinstance(ticket.fecha_creacion, datetime)
+        assert ticket.sla_primera_respuesta_vence_en is None
+        assert ticket.sla_resolucion_vence_en is None
+
+    engine.dispose()
+
+
+def test_get_db_entrega_y_cierra_sesion(tmp_path, monkeypatch):
+    from sqlalchemy.orm import Session
+    from app import db
+
+    db_url = f"sqlite:///{tmp_path / 'test_dep.db'}"
+    monkeypatch.setenv("DATABASE_URL", db_url)
+    db.reset_db_cache()
+
+    gen = db.get_db()
+    session = next(gen)
+    assert isinstance(session, Session)
+    gen.close()
+    db.reset_db_cache()

@@ -55,3 +55,23 @@ los cambios.
 - `specs/NNN-<tema>/spec.md`: el spec de cada fase, antes de escribir código.
 
 Todos los datos del proyecto son sintéticos: no uses datos reales de personas ni de sistemas.
+
+## Ejecución y pruebas locales
+
+1. **Crear entorno virtual e instalar dependencias** (una sola vez):
+   ```powershell
+   python -m venv .venv
+   .venv\Scripts\pip install -r requirements.txt
+   ```
+2. **Correr los tests (SQLite aislado)**:
+   ```powershell
+   .venv\Scripts\pytest -v
+   ```
+3. **Levantar la API localmente (SQLite)** y probar en `http://127.0.0.1:8000/docs`:
+   ```powershell
+   .venv\Scripts\uvicorn app.main:app --reload
+   ```
+4. **Levantar API + PostgreSQL con Docker Compose**:
+   ```powershell
+   docker compose up --build
+   ```

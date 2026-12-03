@@ -1,0 +1,9 @@
+[project]
+name = "mesa-de-ayuda"
+version = "0.1.0"
+description = "API de Mesa de Ayuda para gestionar tickets de soporte"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

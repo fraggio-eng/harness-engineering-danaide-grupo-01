@@ -20,13 +20,13 @@ Al crearlo, el ticket lleva cliente, título, categoría, prioridad y descripci�
 
 - **R1.** SI falta cliente, título, categoría, prioridad o descripción, o alguno queda vacío después de recortar espacios, ENTONCES el sistema DEBE rechazar la creación y no guardar el ticket.
 - **R2.** SI la prioridad no es Crítica, Alta, Media ni Baja, ENTONCES el sistema DEBE rechazar la creación y no guardar el ticket.
-- **R3.** CUANDO se crea un ticket válido, el sistema DEBE guardarlo y devolver cliente, título, categoría, prioridad y descripción tal como se enviaron.
+- **R3.** CUANDO se crea un ticket válido, el sistema DEBE guardarlo y devolver cliente, título, categoría, prioridad y descripción recortando espacios al inicio y al final.
 - **R4.** CUANDO se crea un ticket, el sistema DEBE asignarle un identificador único, estado Abierto, fecha de creación y asignación vacía.
 - **R5.** CUANDO se crea un ticket, el sistema DEBE guardarlo sin vencimiento de SLA.
 - **R6.** DONDE dos creaciones traen los mismos datos, el sistema DEBE guardar dos tickets distintos.
 - **R7.** CUANDO se consulta un identificador que corresponde a un ticket, el sistema DEBE devolver ese ticket con cliente, título, categoría, descripción, fecha de creación, prioridad, asignación y estado.
 - **R8.** SI el identificador consultado no corresponde a ningún ticket, ENTONCES el sistema DEBE indicar que no existe.
-- **R9.** CUANDO se listan los tickets sin filtros, el sistema DEBE devolverlos ordenados por prioridad (Crítica, Alta, Media, Baja) y, dentro de la misma prioridad, del más antiguo al más reciente, cada uno con título, descripción, fecha de creación, prioridad, asignación y estado.
+- **R9.** CUANDO se listan los tickets sin filtros, el sistema DEBE devolverlos ordenados por prioridad (Crítica, Alta, Media, Baja) y, dentro de la misma prioridad, del más antiguo al más reciente, cada uno con identificador, título, descripción, fecha de creación, prioridad, asignación y estado.
 
 ## Fuera de alcance
 
