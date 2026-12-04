@@ -26,7 +26,11 @@ Al crearlo, el ticket lleva cliente, título, categoría, prioridad y descripci�
 - **R6.** DONDE dos creaciones traen los mismos datos, el sistema DEBE guardar dos tickets distintos.
 - **R7.** CUANDO se consulta un identificador que corresponde a un ticket, el sistema DEBE devolver ese ticket con cliente, título, categoría, descripción, fecha de creación, prioridad, asignación y estado.
 - **R8.** SI el identificador consultado no corresponde a ningún ticket, ENTONCES el sistema DEBE indicar que no existe.
+<<<<<<< HEAD
 - **R9.** CUANDO se listan los tickets sin filtros, el sistema DEBE devolverlos ordenados por prioridad (Crítica, Alta, Media, Baja) y, dentro de la misma prioridad, del más antiguo al más reciente, cada uno con identificador, título, descripción, fecha de creación, prioridad, asignación y estado.
+=======
+- **R9.** CUANDO se listan los tickets sin filtros, el sistema DEBE devolverlos ordenados por prioridad (Crítica, Alta, Media, Baja) y, dentro de la misma prioridad, del más antiguo al más reciente (si dos tickets coinciden en prioridad y en fecha de creación, en el orden en que se crearon), cada uno con título, descripción, fecha de creación, prioridad, asignación y estado.
+>>>>>>> 14702cb3d42c9fb9ea0e6bf808216e0c8071fc75
 
 ## Fuera de alcance
 

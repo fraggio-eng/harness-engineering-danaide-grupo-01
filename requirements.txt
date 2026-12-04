@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 fastapi==0.165.0
 httpx==0.29.0
 psycopg[binary]==3.3.9
@@ -5,3 +6,6 @@ pydantic==2.14.4
 pytest==9.2.0
 sqlalchemy==2.1.9
 uvicorn==0.55.0
+=======
+fastapi==0.165.1
+>>>>>>> 14702cb3d42c9fb9ea0e6bf808216e0c8071fc75
