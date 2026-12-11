@@ -1,10 +1,10 @@
-<<<<<<< HEAD
 # Python
 __pycache__/
 *.py[cod]
 *$py.class
 *.egg-info/
 .pytest_cache/
+.coverage
 .venv/
 venv/
 
@@ -16,12 +16,3 @@ venv/
 # IDE
 .vscode/*
 !.vscode/launch.json
-=======
-.venv/
-__pycache__/
-*.pyc
-.pytest_cache/
-.coverage
-*.db
-.env
->>>>>>> 14702cb3d42c9fb9ea0e6bf808216e0c8071fc75
