@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException, status
@@ -52,8 +51,3 @@ def obtener_ticket(ticket_id: str, db: Session = Depends(get_db)):
         )
     return ticket
 
-=======
-from fastapi import FastAPI
-
-app = FastAPI(title="Mesa de Ayuda")
->>>>>>> 14702cb3d42c9fb9ea0e6bf808216e0c8071fc75
