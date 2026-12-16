@@ -34,7 +34,7 @@ Implementaremos MDA-1 como una API HTTP en Python con FastAPI y Pydantic v2 orga
 | Empate exacto de `fecha_creacion` dentro de la misma prioridad | Se desempata por orden de creación (secuencia monotónica) para mantener "del más antiguo al más reciente" | `test_r9_listar_desempata_por_orden_de_alta` | R9 |
 | Formato de identificador inexistente o malformado en consulta (`GET /tickets/no-existe-123`) | Se devuelve `404` con mensaje claro indicando que el ticket no existe | `test_r8_consultar_inexistente_devuelve_404` | R8 |
 | Inclusión de `id` en los ítems del listado | Se incluye `id` además de `titulo`, `descripcion`, `fecha_creacion`, `prioridad`, `asignacion` y `estado` para poder consultar el detalle (`R7`) | `test_r9_listar_incluye_campos_requeridos` | R7, R9 |
-| Persistencia entre llamadas independientes | Los datos sobreviven entre requests HTTP y nuevas sesiones de base de datos | `test_ticket_creado_persiste_en_base_de_datos_entre_sesiones` | R3, R6, R7 |
+| Persistencia entre llamadas independientes | Los datos sobreviven entre requests HTTP y nuevas sesiones de base de datos | _Sin test: pendiente para la siguiente fase (ver [cierre.md](cierre.md#pendiente-para-la-siguiente-fase))_ | R3, R6, R7 |
 | Verificación de ausencia de SLA en base de datos | El registro persistido mantiene los vencimientos de SLA en `NULL` / sin calcular | `test_r5_ticket_nuevo_sin_vencimiento_sla` | R5 |
 
 ## Puntos detectados sobre el spec

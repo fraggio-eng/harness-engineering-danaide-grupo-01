@@ -57,6 +57,18 @@ Total: 16 renombrados, 7 sin tocar, ninguno borrado.
 
 No aplica el paso "ver en rojo" de TDD: no hay comportamiento nuevo. Los tests están en verde antes y siguen en verde después.
 
+## Pendiente para la siguiente fase
+
+**Test de persistencia entre sesiones (fila "Persistencia entre llamadas independientes" de [plan.md](plan.md)).**
+
+- El plan nombraba `test_ticket_creado_persiste_en_base_de_datos_entre_sesiones`, pero ese test nunca se escribió:
+  no aparece en `tests/` en ningún commit.
+- Ningún test actual lo cubre del todo: `test_r7_consultar_existente_devuelve_detalle` crea y consulta en
+  requests distintos, pero todos los tests de la API comparten la misma sesión de base (`tests/conftest.py`).
+- Se resuelve al empezar la siguiente fase, en una tarea propia con TDD: escribir el test, verlo en rojo
+  por la razón correcta si corresponde, y actualizar la fila del plan con el nombre real.
+- El nombre sigue el formato `test_r<n>_...` con el criterio principal que se acuerde (cubre R3, R6 y R7).
+
 ## Fuera de alcance
 
 - Partir tests o escribir tests nuevos.
