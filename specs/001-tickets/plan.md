@@ -25,17 +25,17 @@ Implementaremos MDA-1 como una API HTTP en Python con FastAPI y Pydantic v2 orga
 
 | Caso no especificado en el spec | Comportamiento por defecto adoptado | Test asociado | R<n> |
 | :--- | :--- | :--- | :--- |
-| Campos enviados solo con espacios en blanco (`"   "`), `null` o tipo erróneo (ej. número en lugar de texto) | Se rechaza la creación (`422`) y no se guarda ningún registro | `test_crear_ticket_rechaza_campos_con_solo_espacios_nulos_o_tipo_invalido` | R1 |
-| Espacios al inicio/final de un campo válido (ej. `"  Caída VPN  "`) | Se valida que no quede vacío tras `strip()` y se guarda/devuelve recortado (`strip()`) (decisión confirmada 2B; anotado para ajustar `R3` en `spec.md`) | `test_crear_ticket_recorta_espacios_laterales_al_guardar_y_devolver` | R1, R3 |
-| Prioridad con distinta capitalización o sin tilde (`"critica"`, `"ALTA"`, `"media"`) | Se rechaza por validación estricta contra `Crítica`, `Alta`, `Media`, `Baja` | `test_crear_ticket_rechaza_prioridad_fuera_de_catalogo_exacto` | R2 |
-| Valores posibles para `categoria` | Se acepta cualquier texto no vacío tras recortar espacios (sin catálogo cerrado en MDA-1) | `test_crear_ticket_acepta_categoria_libre_no_vacia` | R1, R3 |
-| Cliente envía campos de solo lectura o fuera de alcance (`estado`, `asignacion`, `id`, `sla`) | Se ignoran/rechazan y nunca sobrescriben `Abierto`, `asignacion=None` ni la ausencia de SLA | `test_crear_ticket_fuerza_valores_iniciales_e_ignora_campos_de_sistema` | R4, R5 |
-| Listado cuando no hay tickets registrados | Devuelve `200` con lista vacía `[]` | `test_listar_tickets_sin_datos_devuelve_lista_vacia` | R9 |
-| Empate exacto de `fecha_creacion` dentro de la misma prioridad | Se desempata por orden de creación (secuencia monotónica) para mantener "del más antiguo al más reciente" | `test_listar_tickets_desempata_misma_prioridad_y_fecha_por_orden_de_alta` | R9 |
-| Formato de identificador inexistente o malformado en consulta (`GET /tickets/no-existe-123`) | Se devuelve `404` con mensaje claro indicando que el ticket no existe | `test_consultar_ticket_inexistente_o_formato_desconocido_devuelve_404` | R8 |
-| Inclusión de `id` en los ítems del listado | Se incluye `id` además de `titulo`, `descripcion`, `fecha_creacion`, `prioridad`, `asignacion` y `estado` para poder consultar el detalle (`R7`) | `test_listar_tickets_incluye_campos_requeridos_e_identificador` | R7, R9 |
+| Campos enviados solo con espacios en blanco (`"   "`), `null` o tipo erróneo (ej. número en lugar de texto) | Se rechaza la creación (`422`) y no se guarda ningún registro | `test_r1_crear_rechaza_campos_vacios_nulos_o_tipo_invalido` | R1 |
+| Espacios al inicio/final de un campo válido (ej. `"  Caída VPN  "`) | Se valida que no quede vacío tras `strip()` y se guarda/devuelve recortado (`strip()`) (decisión confirmada 2B; anotado para ajustar `R3` en `spec.md`) | `test_r3_crear_recorta_espacios_al_guardar_y_devolver` | R1, R3 |
+| Prioridad con distinta capitalización o sin tilde (`"critica"`, `"ALTA"`, `"media"`) | Se rechaza por validación estricta contra `Crítica`, `Alta`, `Media`, `Baja` | `test_r2_crear_rechaza_prioridad_fuera_de_catalogo` | R2 |
+| Valores posibles para `categoria` | Se acepta cualquier texto no vacío tras recortar espacios (sin catálogo cerrado en MDA-1) | `test_r3_crear_acepta_categoria_libre` | R1, R3 |
+| Cliente envía campos de solo lectura o fuera de alcance (`estado`, `asignacion`, `id`, `sla`) | Se ignoran/rechazan y nunca sobrescriben `Abierto`, `asignacion=None` ni la ausencia de SLA | `test_r4_crear_ignora_campos_de_sistema` | R4, R5 |
+| Listado cuando no hay tickets registrados | Devuelve `200` con lista vacía `[]` | `test_r9_listar_sin_datos_devuelve_vacio` | R9 |
+| Empate exacto de `fecha_creacion` dentro de la misma prioridad | Se desempata por orden de creación (secuencia monotónica) para mantener "del más antiguo al más reciente" | `test_r9_listar_desempata_por_orden_de_alta` | R9 |
+| Formato de identificador inexistente o malformado en consulta (`GET /tickets/no-existe-123`) | Se devuelve `404` con mensaje claro indicando que el ticket no existe | `test_r8_consultar_inexistente_devuelve_404` | R8 |
+| Inclusión de `id` en los ítems del listado | Se incluye `id` además de `titulo`, `descripcion`, `fecha_creacion`, `prioridad`, `asignacion` y `estado` para poder consultar el detalle (`R7`) | `test_r9_listar_incluye_campos_requeridos` | R7, R9 |
 | Persistencia entre llamadas independientes | Los datos sobreviven entre requests HTTP y nuevas sesiones de base de datos | `test_ticket_creado_persiste_en_base_de_datos_entre_sesiones` | R3, R6, R7 |
-| Verificación de ausencia de SLA en base de datos | El registro persistido mantiene los vencimientos de SLA en `NULL` / sin calcular | `test_ticket_persistido_no_tiene_vencimiento_sla` | R5 |
+| Verificación de ausencia de SLA en base de datos | El registro persistido mantiene los vencimientos de SLA en `NULL` / sin calcular | `test_r5_ticket_nuevo_sin_vencimiento_sla` | R5 |
 
 ## Puntos detectados sobre el spec
 
