@@ -1,7 +1,7 @@
 from datetime import datetime
 
 
-def test_crear_dos_tickets_con_mismos_datos_genera_registros_distintos(tmp_path):
+def test_r6_repositorio_genera_registros_distintos(tmp_path):
     from sqlalchemy import select
     from app.db import Base, create_engine_for_url, create_session_factory
     from app.models import Ticket
@@ -42,7 +42,7 @@ def test_crear_dos_tickets_con_mismos_datos_genera_registros_distintos(tmp_path)
     engine.dispose()
 
 
-def test_ticket_nuevo_tiene_valores_iniciales_y_sin_vencimiento_sla(tmp_path):
+def test_r5_ticket_nuevo_sin_vencimiento_sla(tmp_path):
     from app.db import Base, create_engine_for_url, create_session_factory
     from app.models import Ticket
 

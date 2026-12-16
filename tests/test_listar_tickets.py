@@ -3,14 +3,14 @@ from datetime import datetime, timedelta, timezone
 from app.models import Ticket
 
 
-def test_listar_tickets_sin_datos_devuelve_lista_vacia(client):
+def test_r9_listar_sin_datos_devuelve_vacio(client):
     response = client.get("/tickets")
 
     assert response.status_code == 200
     assert response.json() == []
 
 
-def test_listar_tickets_ordena_por_prioridad_y_antiguedad(client, db_session):
+def test_r9_listar_ordena_por_prioridad_y_antiguedad(client, db_session):
     base = datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc)
     tickets = [
         Ticket(
@@ -79,7 +79,7 @@ def test_listar_tickets_ordena_por_prioridad_y_antiguedad(client, db_session):
     ]
 
 
-def test_listar_tickets_desempata_misma_prioridad_y_fecha_por_orden_de_alta(client, db_session):
+def test_r9_listar_desempata_por_orden_de_alta(client, db_session):
     misma_fecha = datetime(2026, 11, 1, 12, 0, 0, tzinfo=timezone.utc)
     t1 = Ticket(
         cliente="Cliente A",
@@ -111,7 +111,7 @@ def test_listar_tickets_desempata_misma_prioridad_y_fecha_por_orden_de_alta(clie
     ]
 
 
-def test_listar_tickets_incluye_campos_requeridos_e_identificador(client):
+def test_r9_listar_incluye_campos_requeridos(client):
     creado = client.post(
         "/tickets",
         json={

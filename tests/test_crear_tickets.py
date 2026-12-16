@@ -18,7 +18,7 @@ PAYLOAD_VALIDO = {
     "campo",
     ["cliente", "titulo", "categoria", "prioridad", "descripcion"],
 )
-def test_crear_ticket_rechaza_campo_faltante(client, db_session, campo):
+def test_r1_crear_rechaza_campo_faltante(client, db_session, campo):
     payload = {k: v for k, v in PAYLOAD_VALIDO.items() if k != campo}
 
     response = client.post("/tickets", json=payload)
@@ -32,7 +32,7 @@ def test_crear_ticket_rechaza_campo_faltante(client, db_session, campo):
     ["cliente", "titulo", "categoria", "prioridad", "descripcion"],
 )
 @pytest.mark.parametrize("valor_invalido", ["", "   ", "\t\n ", None, 123])
-def test_crear_ticket_rechaza_campos_con_solo_espacios_nulos_o_tipo_invalido(
+def test_r1_crear_rechaza_campos_vacios_nulos_o_tipo_invalido(
     client, db_session, campo, valor_invalido
 ):
     payload = {**PAYLOAD_VALIDO, campo: valor_invalido}
@@ -47,7 +47,7 @@ def test_crear_ticket_rechaza_campos_con_solo_espacios_nulos_o_tipo_invalido(
     "prioridad_invalida",
     ["Urgente", "critica", "Critica", "ALTA", "media", "baja", "1"],
 )
-def test_crear_ticket_rechaza_prioridad_fuera_de_catalogo_exacto(
+def test_r2_crear_rechaza_prioridad_fuera_de_catalogo(
     client, db_session, prioridad_invalida
 ):
     payload = {**PAYLOAD_VALIDO, "prioridad": prioridad_invalida}
@@ -58,7 +58,7 @@ def test_crear_ticket_rechaza_prioridad_fuera_de_catalogo_exacto(
     assert db_session.scalars(select(Ticket)).all() == []
 
 
-def test_crear_ticket_valido_devuelve_201_y_persiste_valores_iniciales(client, db_session):
+def test_r4_crear_valido_asigna_valores_iniciales(client, db_session):
     response = client.post("/tickets", json=PAYLOAD_VALIDO)
 
     assert response.status_code == 201
@@ -81,7 +81,7 @@ def test_crear_ticket_valido_devuelve_201_y_persiste_valores_iniciales(client, d
     assert tickets[0].sla_resolucion_vence_en is None
 
 
-def test_crear_ticket_recorta_espacios_laterales_al_guardar_y_devolver(client, db_session):
+def test_r3_crear_recorta_espacios_al_guardar_y_devolver(client, db_session):
     payload = {
         "cliente": "  Cliente Demo  ",
         "titulo": "  Caída VPN  ",
@@ -105,7 +105,7 @@ def test_crear_ticket_recorta_espacios_laterales_al_guardar_y_devolver(client, d
     assert guardado.titulo == "Caída VPN"
 
 
-def test_crear_ticket_acepta_categoria_libre_no_vacia(client):
+def test_r3_crear_acepta_categoria_libre(client):
     payload = {**PAYLOAD_VALIDO, "categoria": "Soporte Especializado Nivel 0"}
 
     response = client.post("/tickets", json=payload)
@@ -114,7 +114,7 @@ def test_crear_ticket_acepta_categoria_libre_no_vacia(client):
     assert response.json()["categoria"] == "Soporte Especializado Nivel 0"
 
 
-def test_crear_ticket_dos_veces_con_mismos_datos_genera_tickets_distintos(client, db_session):
+def test_r6_crear_mismos_datos_genera_tickets_distintos(client, db_session):
     resp_1 = client.post("/tickets", json=PAYLOAD_VALIDO)
     resp_2 = client.post("/tickets", json=PAYLOAD_VALIDO)
 
@@ -126,7 +126,7 @@ def test_crear_ticket_dos_veces_con_mismos_datos_genera_tickets_distintos(client
     assert len(tickets) == 2
 
 
-def test_crear_ticket_fuerza_valores_iniciales_e_ignora_campos_de_sistema(client, db_session):
+def test_r4_crear_ignora_campos_de_sistema(client, db_session):
     payload = {
         **PAYLOAD_VALIDO,
         "id": "id-forzado-invalido",

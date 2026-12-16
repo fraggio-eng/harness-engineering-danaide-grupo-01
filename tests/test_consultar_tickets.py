@@ -10,7 +10,7 @@ PAYLOAD_CONSULTA = {
 }
 
 
-def test_consultar_ticket_existente_devuelve_detalle_completo(client):
+def test_r7_consultar_existente_devuelve_detalle(client):
     creado = client.post("/tickets", json=PAYLOAD_CONSULTA).json()
 
     response = client.get(f"/tickets/{creado['id']}")
@@ -34,7 +34,7 @@ def test_consultar_ticket_existente_devuelve_detalle_completo(client):
     "ticket_id",
     ["00000000-0000-0000-0000-000000000000", "no-existe-123"],
 )
-def test_consultar_ticket_inexistente_o_formato_desconocido_devuelve_404(client, ticket_id):
+def test_r8_consultar_inexistente_devuelve_404(client, ticket_id):
     response = client.get(f"/tickets/{ticket_id}")
 
     assert response.status_code == 404
