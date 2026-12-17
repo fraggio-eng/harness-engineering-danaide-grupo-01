@@ -5,7 +5,7 @@ Fases chicas, en orden de implementación. Una historia por fase. El número de 
 La fase en curso es la primera casilla sin marcar.
 
 - [x] 1 · [MDA-1](../README.md#historias-cargadas-en-jira) Crear y consultar tickets → [spec](001-tickets/spec.md)
-- [ ] 2 · [MDA-2](../README.md#historias-cargadas-en-jira) Asignar y responder tickets → [spec](002-asignar-responder/spec.md)
+- [x] 2 · [MDA-2](../README.md#historias-cargadas-en-jira) Asignar y responder tickets → [spec](002-asignar-responder/spec.md)
 - [ ] 3 · [MDA-3](../README.md#historias-cargadas-en-jira) Cerrar tickets
 - [ ] 4 · [MDA-4](../README.md#historias-cargadas-en-jira) SLA por prioridad: vencimientos de primera respuesta y de resolución
 - [ ] 5 · [MDA-5](../README.md#historias-cargadas-en-jira) Escalar de nivel (1, 2 y 3)
