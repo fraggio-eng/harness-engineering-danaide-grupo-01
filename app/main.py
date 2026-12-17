@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db, init_db
 from app.schemas import TicketAsignacion, TicketCreate, TicketDetalleResponse, TicketResumenResponse
-from app.services import consultar_ticket, listar_tickets, registrar_ticket
+from app.services import asignar_ticket, consultar_ticket, listar_tickets, registrar_ticket
 
 
 @asynccontextmanager
@@ -59,7 +59,7 @@ def obtener_ticket(ticket_id: str, db: Session = Depends(get_db)):
 def asignar_persona_a_ticket(
     ticket_id: str, payload: TicketAsignacion, db: Session = Depends(get_db)
 ):
-    ticket = consultar_ticket(db, ticket_id)
+    ticket = asignar_ticket(db, ticket_id, payload)
     if ticket is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

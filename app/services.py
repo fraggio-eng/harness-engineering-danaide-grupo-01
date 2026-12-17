@@ -2,11 +2,12 @@ from sqlalchemy.orm import Session
 
 from app.models import Ticket
 from app.repositories import (
+    asignar_ticket_en_bd,
     crear_ticket_en_bd,
     listar_tickets_ordenados_en_bd,
     obtener_ticket_por_id_en_bd,
 )
-from app.schemas import TicketCreate
+from app.schemas import TicketAsignacion, TicketCreate
 
 
 def registrar_ticket(db: Session, datos: TicketCreate) -> Ticket:
@@ -17,6 +18,14 @@ def registrar_ticket(db: Session, datos: TicketCreate) -> Ticket:
 def consultar_ticket(db: Session, ticket_id: str) -> Ticket | None:
     """Devuelve un ticket por su identificador único o None si no existe."""
     return obtener_ticket_por_id_en_bd(db, ticket_id)
+
+
+def asignar_ticket(db: Session, ticket_id: str, datos: TicketAsignacion) -> Ticket | None:
+    """Asigna una persona al ticket y lo pasa a En proceso. Devuelve None si no existe."""
+    ticket = obtener_ticket_por_id_en_bd(db, ticket_id)
+    if ticket is None:
+        return None
+    return asignar_ticket_en_bd(db, ticket, datos.asignacion)
 
 
 def listar_tickets(db: Session) -> list[Ticket]:

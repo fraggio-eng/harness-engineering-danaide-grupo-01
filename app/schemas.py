@@ -37,9 +37,10 @@ class TicketAsignacion(BaseModel):
     @field_validator("asignacion")
     @classmethod
     def validar_persona_no_vacia(cls, valor: str) -> str:
-        if not valor.strip():
+        recortado = valor.strip()
+        if not recortado:
             raise ValueError("La persona asignada no puede estar vacía ni contener solo espacios.")
-        return valor
+        return recortado
 
 
 class TicketDetalleResponse(BaseModel):

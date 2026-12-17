@@ -25,6 +25,15 @@ def obtener_ticket_por_id_en_bd(db: Session, ticket_id: str) -> Ticket | None:
     return db.scalar(select(Ticket).where(Ticket.id == ticket_id))
 
 
+def asignar_ticket_en_bd(db: Session, ticket: Ticket, asignacion: str) -> Ticket:
+    """Guarda la persona asignada y pasa el ticket a En proceso."""
+    ticket.asignacion = asignacion
+    ticket.estado = "En proceso"
+    db.commit()
+    db.refresh(ticket)
+    return ticket
+
+
 def listar_tickets_ordenados_en_bd(db: Session) -> list[Ticket]:
     """Lista los tickets por prioridad (Crítica→Baja) y luego del más antiguo al más reciente."""
     orden_prioridad = case(

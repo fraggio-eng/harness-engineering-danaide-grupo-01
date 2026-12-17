@@ -45,3 +45,29 @@ def test_r1_asignar_rechaza_persona_vacia(client, db_session, cuerpo):
     ticket = db_session.scalar(select(Ticket).where(Ticket.id == creado["id"]))
     assert ticket.asignacion is None
     assert ticket.estado == "Abierto"
+
+
+def test_r3_asignar_abierto_guarda_persona_y_pasa_a_en_proceso(client, db_session):
+    creado = client.post("/tickets", json=PAYLOAD_ABIERTO).json()
+    consulta = select(Ticket).where(Ticket.id == creado["id"])
+    campos_del_alta = ("cliente", "titulo", "categoria", "prioridad", "descripcion", "fecha_creacion")
+    antes = db_session.scalar(consulta)
+    alta = {campo: getattr(antes, campo) for campo in campos_del_alta}
+
+    response = client.post(
+        f"/tickets/{creado['id']}/asignacion",
+        json={"asignacion": "  Operador Ejemplo  "},
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["asignacion"] == "Operador Ejemplo"
+    assert data["estado"] == "En proceso"
+
+    db_session.expire_all()
+    ticket = db_session.scalar(consulta)
+    assert ticket.asignacion == "Operador Ejemplo"
+    assert ticket.estado == "En proceso"
+    assert {campo: getattr(ticket, campo) for campo in campos_del_alta} == alta
+    assert ticket.sla_primera_respuesta_vence_en is None
+    assert ticket.sla_resolucion_vence_en is None
