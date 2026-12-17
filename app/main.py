@@ -51,3 +51,17 @@ def obtener_ticket(ticket_id: str, db: Session = Depends(get_db)):
         )
     return ticket
 
+
+@app.post(
+    "/tickets/{ticket_id}/asignacion",
+    response_model=TicketDetalleResponse,
+)
+def asignar_persona_a_ticket(ticket_id: str, db: Session = Depends(get_db)):
+    ticket = consultar_ticket(db, ticket_id)
+    if ticket is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="El ticket consultado no existe.",
+        )
+    return ticket
+
