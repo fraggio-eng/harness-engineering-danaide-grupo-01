@@ -5,7 +5,14 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db, init_db
 from app.schemas import TicketAsignacion, TicketCreate, TicketDetalleResponse, TicketResumenResponse
-from app.services import EstadoNoPermiteAsignar, asignar_ticket, consultar_ticket, listar_tickets, registrar_ticket
+from app.services import (
+    EstadoNoPermiteAsignar,
+    asignar_ticket,
+    consultar_ticket,
+    listar_tickets,
+    registrar_ticket,
+    responder_ticket,
+)
 
 
 @asynccontextmanager
@@ -73,3 +80,15 @@ def asignar_persona_a_ticket(
         )
     return ticket
 
+
+@app.post(
+    "/tickets/{ticket_id}/respuestas",
+    status_code=status.HTTP_201_CREATED,
+)
+def registrar_respuesta_en_ticket(ticket_id: str, db: Session = Depends(get_db)):
+    ticket = responder_ticket(db, ticket_id)
+    if ticket is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="El ticket consultado no existe.",
+        )

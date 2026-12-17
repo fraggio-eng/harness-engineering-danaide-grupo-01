@@ -34,6 +34,11 @@ def asignar_ticket(db: Session, ticket_id: str, datos: TicketAsignacion) -> Tick
     return asignar_ticket_en_bd(db, ticket, datos.asignacion)
 
 
+def responder_ticket(db: Session, ticket_id: str) -> Ticket | None:
+    """Busca el ticket a responder. Devuelve None si no existe; guardar la respuesta llega en T9 (R7)."""
+    return obtener_ticket_por_id_en_bd(db, ticket_id)
+
+
 def listar_tickets(db: Session) -> list[Ticket]:
     """Devuelve todos los tickets ordenados por prioridad y antigüedad."""
     return listar_tickets_ordenados_en_bd(db)
