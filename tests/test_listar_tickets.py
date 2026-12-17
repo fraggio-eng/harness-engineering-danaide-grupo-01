@@ -137,3 +137,38 @@ def test_r9_listar_incluye_campos_requeridos(client):
         "asignacion": None,
         "estado": "Abierto",
     }
+
+
+def test_r10_listar_sin_filtros_conserva_orden_mda1(client):
+    def alta(titulo, prioridad):
+        return client.post(
+            "/tickets",
+            json={
+                "cliente": "ana.gomez@example.com",
+                "titulo": titulo,
+                "categoria": "Redes",
+                "prioridad": prioridad,
+                "descripcion": f"Descripción de {titulo}.",
+            },
+        ).json()
+
+    baja = alta("Baja", "Baja")
+    critica_1 = alta("Crítica primera", "Crítica")
+    media = alta("Media", "Media")
+    alta_en_proceso = alta("Alta en proceso", "Alta")
+    critica_2 = alta("Crítica segunda", "Crítica")
+    client.post(
+        f"/tickets/{alta_en_proceso['id']}/asignacion",
+        json={"asignacion": "Operador Ejemplo"},
+    )
+
+    response = client.get("/tickets")
+
+    assert response.status_code == 200
+    campos = ("id", "titulo", "descripcion", "fecha_creacion", "prioridad")
+    esperado = [
+        {**{c: t[c] for c in campos}, "asignacion": None, "estado": "Abierto"}
+        for t in (critica_1, critica_2, alta_en_proceso, media, baja)
+    ]
+    esperado[2].update(asignacion="Operador Ejemplo", estado="En proceso")
+    assert response.json() == esperado

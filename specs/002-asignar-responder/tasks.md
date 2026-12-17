@@ -145,3 +145,4 @@ Se completa durante la implementación. Anotar acá cada test que nazca verde, c
 | Tarea | Test | Resultado del primer intento | Motivo |
 | :--- | :--- | :--- | :--- |
 | T1 | `test_persistencia_entre_sesiones_mda1` | Verde (1 passed) | `crear_ticket_en_bd` ya hace `commit`, así que otra sesión ve los tickets. El comportamiento existía desde MDA-1; faltaba el test. No se modificó `app/`. |
+| T11 | `test_r10_listar_sin_filtros_conserva_orden_mda1` | Verde (1 passed) | `GET /tickets` sin query ya devuelve el orden y los campos de MDA-1, y T10 no sumó `respuestas` al listado. El test queda como traba antes de agregar los filtros (punto 5 de plan.md). Se comprobó que falla si se cambia el orden o se agrega un campo al listado. No se modificó `app/`. |
