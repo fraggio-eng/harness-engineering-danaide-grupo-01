@@ -72,3 +72,22 @@ def test_r6_responder_rechaza_si_esta_abierto(client, db_session, estado):
     ticket = db_session.scalar(consulta)
     assert (ticket.asignacion, ticket.estado) == antes
     assert db_session.scalars(select(Respuesta)).all() == []
+
+
+def test_r7_responder_en_proceso_guarda_texto_recortado(client, db_session):
+    creado = client.post("/tickets", json=PAYLOAD_EN_PROCESO).json()
+    client.post(f"/tickets/{creado['id']}/asignacion", json={"asignacion": "Operador Ejemplo"})
+
+    response = client.post(
+        f"/tickets/{creado['id']}/respuestas",
+        json={"texto": "  Revisamos el acceso.  ", "autor": "ana.gomez@example.com"},
+    )
+
+    assert response.status_code == 201
+    assert response.json() == {"texto": "Revisamos el acceso."}
+    db_session.expire_all()
+    guardadas = db_session.scalars(select(Respuesta)).all()
+    assert [(r.ticket_id, r.texto) for r in guardadas] == [(creado["id"], "Revisamos el acceso.")]
+    assert "autor" not in Respuesta.__table__.columns
+    ticket = db_session.scalar(select(Ticket).where(Ticket.id == creado["id"]))
+    assert (ticket.asignacion, ticket.estado) == ("Operador Ejemplo", "En proceso")

@@ -1,13 +1,14 @@
 from sqlalchemy.orm import Session
 
-from app.models import Ticket
+from app.models import Respuesta, Ticket
 from app.repositories import (
     asignar_ticket_en_bd,
+    crear_respuesta_en_bd,
     crear_ticket_en_bd,
     listar_tickets_ordenados_en_bd,
     obtener_ticket_por_id_en_bd,
 )
-from app.schemas import TicketAsignacion, TicketCreate
+from app.schemas import RespuestaCreate, TicketAsignacion, TicketCreate
 
 
 class EstadoNoPermiteAsignar(Exception):
@@ -38,14 +39,14 @@ def asignar_ticket(db: Session, ticket_id: str, datos: TicketAsignacion) -> Tick
     return asignar_ticket_en_bd(db, ticket, datos.asignacion)
 
 
-def responder_ticket(db: Session, ticket_id: str) -> Ticket | None:
-    """Busca el ticket a responder. Devuelve None si no existe; guardar la respuesta llega en T9 (R7)."""
+def responder_ticket(db: Session, ticket_id: str, datos: RespuestaCreate) -> Respuesta | None:
+    """Guarda una respuesta en un ticket En proceso. Devuelve None si el ticket no existe."""
     ticket = obtener_ticket_por_id_en_bd(db, ticket_id)
     if ticket is None:
         return None
     if ticket.estado != "En proceso":
         raise EstadoNoPermiteResponder
-    return ticket
+    return crear_respuesta_en_bd(db, ticket, datos.texto)
 
 
 def listar_tickets(db: Session) -> list[Ticket]:

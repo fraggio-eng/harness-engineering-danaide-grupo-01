@@ -44,16 +44,25 @@ class TicketAsignacion(BaseModel):
 
 
 class RespuestaCreate(BaseModel):
-    """Esquema de entrada para responder un ticket (R5)."""
+    """Esquema de entrada para responder un ticket (R5, R7)."""
 
     texto: StrictStr
 
     @field_validator("texto")
     @classmethod
     def validar_texto_no_vacio(cls, valor: str) -> str:
-        if not valor.strip():
+        recortado = valor.strip()
+        if not recortado:
             raise ValueError("El texto de la respuesta no puede estar vacío ni contener solo espacios.")
-        return valor
+        return recortado
+
+
+class RespuestaResponse(BaseModel):
+    """Esquema de salida de una respuesta: solo su texto (R7)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    texto: str
 
 
 class TicketDetalleResponse(BaseModel):

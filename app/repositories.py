@@ -1,7 +1,7 @@
 from sqlalchemy import case, select
 from sqlalchemy.orm import Session
 
-from app.models import Ticket
+from app.models import Respuesta, Ticket
 from app.schemas import PRIORIDADES_VALIDAS, TicketCreate
 
 
@@ -32,6 +32,15 @@ def asignar_ticket_en_bd(db: Session, ticket: Ticket, asignacion: str) -> Ticket
     db.commit()
     db.refresh(ticket)
     return ticket
+
+
+def crear_respuesta_en_bd(db: Session, ticket: Ticket, texto: str) -> Respuesta:
+    """Guarda una respuesta de texto asociada al ticket."""
+    respuesta = Respuesta(ticket_id=ticket.id, texto=texto)
+    db.add(respuesta)
+    db.commit()
+    db.refresh(respuesta)
+    return respuesta
 
 
 def listar_tickets_ordenados_en_bd(db: Session) -> list[Ticket]:
