@@ -17,6 +17,9 @@ API de tickets de soporte (SLA y escalamiento). Acuerdos en [constitution.md](co
 | `tests/` | Suite pytest (SQLite); un criterio `R<n>` ≥ un test | Al hacer TDD y antes del PR |
 | `.env.example`, `compose.yaml`, `Dockerfile` | Entorno y Compose (API + PostgreSQL) | Al correr local o humo con Docker |
 | [README.md](README.md) | Fork del grupo, historias Jira y arranque | Al onboardear o abrir el PR al fork |
+| `gates/`, `evals/`, `.github/workflows/gates.yml` | Gates de CI: trazabilidad, eval de specs, secretos, tests y lint | Antes de abrir el PR o si un check da rojo |
+| `.cursor/hooks/`, `.cursor/hooks.json` | Hooks del harness con sus tests | Si un hook frena una acción |
+| `.cursor/skills/`, `.cursor/agents/` | Skills `siguiente-fase` y `cerrar-fase`, subagente `revisor` | Al abrir o cerrar una fase |
 
 ## Cómo se corre
 
@@ -27,7 +30,26 @@ python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 docker compose up --build                 # API + PostgreSQL
 ```
 
-Lint: aún no hay comando en el repo; no inventar uno.
+Lint (el mismo que el CI): `.venv/bin/ruff check --select E,F,W --ignore E501 .`
+
+Gates locales, antes del PR (los mismos que corren en CI con [gates.yml](.github/workflows/gates.yml)):
+
+```bash
+python gates/trazabilidad.py   # fase tachada en el backlog = un test_r<n> por criterio
+python evals/eval_spec.py      # eval de los specs, umbral 70
+.venv/bin/pytest -q evals/tests gates/tests .cursor/hooks/tests
+```
+
+En Windows, `.venv\Scripts\` en lugar de `.venv/bin/`.
+
+## Hooks y controles
+
+Los hooks de [.cursor/hooks.json](.cursor/hooks.json) frenan, no avisan:
+
+- `comandos` y `sin_conflictos` (terminal), `contexto` (lecturas), `datos_sinteticos` (escrituras), `spec_primero` (código sin spec).
+- Si un hook frena una acción, no buscar otro camino para hacerla: avisar a la persona.
+
+El detalle de cada control y dónde está vive en [docs/checklist-harness-seguro.md](docs/checklist-harness-seguro.md).
 
 ## Cómo trabajamos
 
