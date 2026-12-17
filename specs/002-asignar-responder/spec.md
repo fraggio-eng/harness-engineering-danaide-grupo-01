@@ -23,7 +23,7 @@ La persona asignada y el cliente son texto. En los ejemplos se usan datos invent
 - **R3.** CUANDO se asigna una persona a un ticket en estado Abierto, el sistema DEBE guardar esa persona recortando espacios al inicio y al final y pasar el estado a En proceso.
 - **R4.** SI se asigna una persona a un identificador que no corresponde a ningún ticket, ENTONCES el sistema DEBE indicar que no existe.
 - **R5.** SI falta el texto de la respuesta, o queda vacío después de recortar espacios, ENTONCES el sistema DEBE rechazar la respuesta y no guardarla.
-- **R6.** SI se registra una respuesta en un ticket que está Abierto, ENTONCES el sistema DEBE rechazar la respuesta y no guardarla.
+- **R6.** SI se registra una respuesta en un ticket que no está en estado En proceso, ENTONCES el sistema DEBE rechazar la respuesta y no guardarla.
 - **R7.** CUANDO se registra una respuesta con texto en un ticket en estado En proceso, el sistema DEBE guardarla asociada a ese ticket, recortando espacios al inicio y al final.
 - **R8.** SI se registra una respuesta en un identificador que no corresponde a ningún ticket, ENTONCES el sistema DEBE indicar que no existe.
 - **R9.** CUANDO se consulta un ticket, el sistema DEBE devolver sus respuestas en el orden en que se registraron, cada una solo con su texto, o ninguna si todavía no hay.

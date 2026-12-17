@@ -54,7 +54,7 @@ Un test por criterio. Los casos borde viajan dentro de ese test (parametrizados 
 | Cuerpo inválido sobre un id que no existe | `422` antes que `404`, porque la validación del cuerpo corre primero | `test_r1_asignar_rechaza_persona_vacia`, `test_r4_asignar_inexistente_devuelve_404` | R1, R4 |
 | Filtro presente y vacío tras recortar (`estado=   `) | Se rechaza el listado con `422` | `test_r12_listar_rechaza_filtro_fuera_de_catalogo` | R12 |
 | Estado del catálogo sin tickets (`estado=Cerrado`) | `200` y `[]` | `test_r11_listar_filtra_por_estado_prioridad_y_cliente` | R11 |
-| Respuesta sobre un estado sembrado que no es Abierto ni En proceso | `409` y no se guarda texto | `test_r6_responder_rechaza_si_esta_abierto` | R6 |
+| Respuesta sobre un estado sembrado que no es Abierto ni En proceso | Desde la revisión de cierre lo fija el spec: R6 rechaza cualquier estado distinto de En proceso. `409` y no se guarda texto | `test_r6_responder_rechaza_si_esta_abierto` | R6 |
 | Cuerpo con `autor` | Se ignora. La respuesta guardada solo tiene `texto` | `test_r7_responder_en_proceso_guarda_texto_recortado` | R7 |
 | Alta (`POST /tickets`) y asignación, después de sumar `respuestas` al detalle | Devuelven `"respuestas": []` porque usan el mismo esquema de detalle. El listado no cambia | `test_r7_consultar_existente_devuelve_detalle` | R9 |
 | Cuerpo del `201` al responder | `{"texto": "..."}` con el texto recortado, mismo formato que cada respuesta en R9 | `test_r7_responder_en_proceso_guarda_texto_recortado` | R7 |
