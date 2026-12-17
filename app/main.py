@@ -8,6 +8,7 @@ from app.schemas import RespuestaCreate, RespuestaResponse, TicketAsignacion, Ti
 from app.services import (
     EstadoNoPermiteAsignar,
     EstadoNoPermiteResponder,
+    FiltroFueraDeCatalogo,
     asignar_ticket,
     consultar_ticket,
     listar_tickets,
@@ -48,7 +49,13 @@ def obtener_listado_tickets(
     cliente: str | None = None,
     db: Session = Depends(get_db),
 ):
-    return listar_tickets(db, estado=estado, prioridad=prioridad, cliente=cliente)
+    try:
+        return listar_tickets(db, estado=estado, prioridad=prioridad, cliente=cliente)
+    except FiltroFueraDeCatalogo as error:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(error),
+        )
 
 
 @app.get(

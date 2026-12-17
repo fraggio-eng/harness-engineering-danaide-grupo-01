@@ -229,3 +229,31 @@ def test_r11_listar_filtra_por_estado_prioridad_y_cliente(client, filtros, titul
 
     assert response.status_code == 200
     assert [item["titulo"] for item in response.json()] == titulos_esperados
+
+
+@pytest.mark.parametrize(
+    "filtros",
+    [
+        {"prioridad": "alta"},
+        {"prioridad": "URGENTE"},
+        {"estado": "en proceso"},
+        {"estado": "Resuelto"},
+        {"estado": "   "},
+    ],
+    ids=["prioridad_minuscula", "prioridad_inexistente", "estado_minuscula", "estado_inexistente", "estado_vacio"],
+)
+def test_r12_listar_rechaza_filtro_fuera_de_catalogo(client, filtros):
+    client.post(
+        "/tickets",
+        json={
+            "cliente": "ana.gomez@example.com",
+            "titulo": "Sin acceso a la VPN",
+            "categoria": "Redes",
+            "prioridad": "Alta",
+            "descripcion": "La conexión se corta al iniciar sesión.",
+        },
+    )
+
+    response = client.get("/tickets", params=filtros)
+
+    assert response.status_code == 422

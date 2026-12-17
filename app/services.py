@@ -8,7 +8,13 @@ from app.repositories import (
     listar_tickets_ordenados_en_bd,
     obtener_ticket_por_id_en_bd,
 )
-from app.schemas import RespuestaCreate, TicketAsignacion, TicketCreate
+from app.schemas import (
+    ESTADOS_VALIDOS,
+    PRIORIDADES_VALIDAS,
+    RespuestaCreate,
+    TicketAsignacion,
+    TicketCreate,
+)
 
 
 class EstadoNoPermiteAsignar(Exception):
@@ -17,6 +23,10 @@ class EstadoNoPermiteAsignar(Exception):
 
 class EstadoNoPermiteResponder(Exception):
     """El ticket existe, pero su estado no permite responderlo."""
+
+
+class FiltroFueraDeCatalogo(Exception):
+    """El estado o la prioridad informados para listar no están en su catálogo."""
 
 
 def registrar_ticket(db: Session, datos: TicketCreate) -> Ticket:
@@ -60,8 +70,11 @@ def listar_tickets(
     def recortar(valor: str | None) -> str | None:
         return valor.strip() if valor is not None else None
 
-    return listar_tickets_ordenados_en_bd(
-        db, estado=recortar(estado), prioridad=recortar(prioridad), cliente=recortar(cliente)
-    )
+    estado, prioridad, cliente = recortar(estado), recortar(prioridad), recortar(cliente)
+    if estado is not None and estado not in ESTADOS_VALIDOS:
+        raise FiltroFueraDeCatalogo("El estado informado no es válido.")
+    if prioridad is not None and prioridad not in PRIORIDADES_VALIDAS:
+        raise FiltroFueraDeCatalogo("La prioridad informada no es válida.")
+    return listar_tickets_ordenados_en_bd(db, estado=estado, prioridad=prioridad, cliente=cliente)
 
 
