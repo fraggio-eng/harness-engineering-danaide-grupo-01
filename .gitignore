@@ -1,4 +1,18 @@
-.env
-.venv/
+# Python
 __pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
 .pytest_cache/
+.coverage
+.venv/
+venv/
+
+# Local environment & DB
+.env
+*.db
+*.sqlite3
+
+# IDE
+.vscode/*
+!.vscode/launch.json

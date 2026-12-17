@@ -1,0 +1,53 @@
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI, HTTPException, status
+from sqlalchemy.orm import Session
+
+from app.db import get_db, init_db
+from app.schemas import TicketCreate, TicketDetalleResponse, TicketResumenResponse
+from app.services import consultar_ticket, listar_tickets, registrar_ticket
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(
+    title="Mesa de Ayuda API",
+    version="0.1.0",
+    lifespan=lifespan,
+)
+
+
+@app.post(
+    "/tickets",
+    response_model=TicketDetalleResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def crear_ticket(payload: TicketCreate, db: Session = Depends(get_db)):
+    return registrar_ticket(db, payload)
+
+
+@app.get(
+    "/tickets",
+    response_model=list[TicketResumenResponse],
+)
+def obtener_listado_tickets(db: Session = Depends(get_db)):
+    return listar_tickets(db)
+
+
+@app.get(
+    "/tickets/{ticket_id}",
+    response_model=TicketDetalleResponse,
+)
+def obtener_ticket(ticket_id: str, db: Session = Depends(get_db)):
+    ticket = consultar_ticket(db, ticket_id)
+    if ticket is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="El ticket consultado no existe.",
+        )
+    return ticket
+
