@@ -4,7 +4,7 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db import get_db, init_db
-from app.schemas import TicketCreate, TicketDetalleResponse, TicketResumenResponse
+from app.schemas import TicketAsignacion, TicketCreate, TicketDetalleResponse, TicketResumenResponse
 from app.services import consultar_ticket, listar_tickets, registrar_ticket
 
 
@@ -56,7 +56,9 @@ def obtener_ticket(ticket_id: str, db: Session = Depends(get_db)):
     "/tickets/{ticket_id}/asignacion",
     response_model=TicketDetalleResponse,
 )
-def asignar_persona_a_ticket(ticket_id: str, db: Session = Depends(get_db)):
+def asignar_persona_a_ticket(
+    ticket_id: str, payload: TicketAsignacion, db: Session = Depends(get_db)
+):
     ticket = consultar_ticket(db, ticket_id)
     if ticket is None:
         raise HTTPException(

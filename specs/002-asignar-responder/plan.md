@@ -51,6 +51,7 @@ Un test por criterio. Los casos borde viajan dentro de ese test (parametrizados 
 | :--- | :--- | :--- | :--- |
 | Código HTTP al rechazar por estado | `409`. El ticket queda como estaba | `test_r2_asignar_rechaza_si_no_esta_abierto`, `test_r6_responder_rechaza_si_esta_abierto` | R2, R6 |
 | Código HTTP al rechazar cuerpo vacío o tipo inválido | `422`, igual que el alta de MDA-1 | `test_r1_asignar_rechaza_persona_vacia`, `test_r5_responder_rechaza_texto_vacio` | R1, R5 |
+| Cuerpo inválido sobre un id que no existe | `422` antes que `404`, porque la validación del cuerpo corre primero | `test_r1_asignar_rechaza_persona_vacia`, `test_r4_asignar_inexistente_devuelve_404` | R1, R4 |
 | Filtro presente y vacío tras recortar (`estado=   `) | Se rechaza el listado con `422` | `test_r12_listar_rechaza_filtro_fuera_de_catalogo` | R12 |
 | Estado del catálogo sin tickets (`estado=Cerrado`) | `200` y `[]` | `test_r11_listar_filtra_por_estado_prioridad_y_cliente` | R11 |
 | Respuesta sobre un estado sembrado que no es Abierto ni En proceso | `409` y no se guarda texto | `test_r6_responder_rechaza_si_esta_abierto` | R6 |

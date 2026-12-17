@@ -27,6 +27,21 @@ class TicketCreate(BaseModel):
         return recortado
 
 
+class TicketAsignacion(BaseModel):
+    """Esquema de entrada para asignar un ticket (R1)."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    asignacion: StrictStr
+
+    @field_validator("asignacion")
+    @classmethod
+    def validar_persona_no_vacia(cls, valor: str) -> str:
+        if not valor.strip():
+            raise ValueError("La persona asignada no puede estar vacía ni contener solo espacios.")
+        return valor
+
+
 class TicketDetalleResponse(BaseModel):
     """Esquema de salida al crear o consultar un ticket por ID (R3, R4, R7)."""
 
