@@ -43,14 +43,29 @@ def crear_respuesta_en_bd(db: Session, ticket: Ticket, texto: str) -> Respuesta:
     return respuesta
 
 
-def listar_tickets_ordenados_en_bd(db: Session) -> list[Ticket]:
-    """Lista los tickets por prioridad (Crítica→Baja) y luego del más antiguo al más reciente."""
+def listar_tickets_ordenados_en_bd(
+    db: Session,
+    estado: str | None = None,
+    prioridad: str | None = None,
+    cliente: str | None = None,
+) -> list[Ticket]:
+    """Lista los tickets por prioridad (Crítica→Baja) y luego del más antiguo al más reciente.
+
+    Cada filtro informado se compara por igualdad exacta con el valor guardado.
+    """
     orden_prioridad = case(
-        {prioridad: idx for idx, prioridad in enumerate(PRIORIDADES_VALIDAS)},
+        {valor_prioridad: idx for idx, valor_prioridad in enumerate(PRIORIDADES_VALIDAS)},
         value=Ticket.prioridad,
         else_=len(PRIORIDADES_VALIDAS),
     )
-    stmt = select(Ticket).order_by(orden_prioridad, Ticket.fecha_creacion.asc(), Ticket.seq.asc())
+    stmt = select(Ticket)
+    if estado is not None:
+        stmt = stmt.where(Ticket.estado == estado)
+    if prioridad is not None:
+        stmt = stmt.where(Ticket.prioridad == prioridad)
+    if cliente is not None:
+        stmt = stmt.where(Ticket.cliente == cliente)
+    stmt = stmt.order_by(orden_prioridad, Ticket.fecha_creacion.asc(), Ticket.seq.asc())
     return list(db.scalars(stmt).all())
 
 

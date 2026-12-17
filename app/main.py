@@ -42,8 +42,13 @@ def crear_ticket(payload: TicketCreate, db: Session = Depends(get_db)):
     "/tickets",
     response_model=list[TicketResumenResponse],
 )
-def obtener_listado_tickets(db: Session = Depends(get_db)):
-    return listar_tickets(db)
+def obtener_listado_tickets(
+    estado: str | None = None,
+    prioridad: str | None = None,
+    cliente: str | None = None,
+    db: Session = Depends(get_db),
+):
+    return listar_tickets(db, estado=estado, prioridad=prioridad, cliente=cliente)
 
 
 @app.get(

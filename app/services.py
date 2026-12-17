@@ -49,8 +49,19 @@ def responder_ticket(db: Session, ticket_id: str, datos: RespuestaCreate) -> Res
     return crear_respuesta_en_bd(db, ticket, datos.texto)
 
 
-def listar_tickets(db: Session) -> list[Ticket]:
-    """Devuelve todos los tickets ordenados por prioridad y antigüedad."""
-    return listar_tickets_ordenados_en_bd(db)
+def listar_tickets(
+    db: Session,
+    estado: str | None = None,
+    prioridad: str | None = None,
+    cliente: str | None = None,
+) -> list[Ticket]:
+    """Devuelve los tickets ordenados por prioridad y antigüedad, filtrados por los valores informados (recortados)."""
+
+    def recortar(valor: str | None) -> str | None:
+        return valor.strip() if valor is not None else None
+
+    return listar_tickets_ordenados_en_bd(
+        db, estado=recortar(estado), prioridad=recortar(prioridad), cliente=recortar(cliente)
+    )
 
 

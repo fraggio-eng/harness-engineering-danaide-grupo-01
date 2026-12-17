@@ -1,5 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
 from app.models import Ticket
 
 
@@ -172,3 +174,58 @@ def test_r10_listar_sin_filtros_conserva_orden_mda1(client):
     ]
     esperado[2].update(asignacion="Operador Ejemplo", estado="En proceso")
     assert response.json() == esperado
+
+
+@pytest.mark.parametrize(
+    ("filtros", "titulos_esperados"),
+    [
+        ({"estado": "En proceso"}, ["Alta otro en proceso", "Media ana en proceso"]),
+        ({"prioridad": "Alta"}, ["Alta ana abierto", "Alta otro en proceso"]),
+        ({"cliente": "ana.gomez@example.com"}, ["Crítica ana abierto", "Alta ana abierto", "Media ana en proceso"]),
+        (
+            {"estado": "Abierto", "prioridad": "Alta", "cliente": "ana.gomez@example.com"},
+            ["Alta ana abierto"],
+        ),
+        ({"cliente": "  ana.gomez@example.com  "}, ["Crítica ana abierto", "Alta ana abierto", "Media ana en proceso"]),
+        ({"estado": "  En proceso  "}, ["Alta otro en proceso", "Media ana en proceso"]),
+        ({"cliente": "Ana.Gomez@example.com"}, []),
+        ({"estado": "Cerrado"}, []),
+        ({"cliente": "sin.tickets@example.com"}, []),
+    ],
+    ids=[
+        "estado",
+        "prioridad",
+        "cliente",
+        "los_tres",
+        "cliente_con_espacios",
+        "estado_con_espacios",
+        "cliente_otra_mayuscula",
+        "estado_sin_tickets",
+        "cliente_sin_tickets",
+    ],
+)
+def test_r11_listar_filtra_por_estado_prioridad_y_cliente(client, filtros, titulos_esperados):
+    def alta(titulo, cliente, prioridad, en_proceso=False):
+        creado = client.post(
+            "/tickets",
+            json={
+                "cliente": cliente,
+                "titulo": titulo,
+                "categoria": "Redes",
+                "prioridad": prioridad,
+                "descripcion": f"Descripción de {titulo}.",
+            },
+        ).json()
+        if en_proceso:
+            client.post(f"/tickets/{creado['id']}/asignacion", json={"asignacion": "Operador Ejemplo"})
+
+    alta("Alta ana abierto", "ana.gomez@example.com", "Alta")
+    alta("Media ana en proceso", "ana.gomez@example.com", "Media", en_proceso=True)
+    alta("Alta otro en proceso", "luis.perez@example.com", "Alta", en_proceso=True)
+    alta("Crítica ana abierto", "ana.gomez@example.com", "Crítica")
+    alta("Baja otro abierto", "luis.perez@example.com", "Baja")
+
+    response = client.get("/tickets", params=filtros)
+
+    assert response.status_code == 200
+    assert [item["titulo"] for item in response.json()] == titulos_esperados
