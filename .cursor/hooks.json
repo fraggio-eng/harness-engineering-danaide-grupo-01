@@ -13,6 +13,10 @@
         "command": "python .cursor/hooks/comandos.py",
         "timeout": 10,
         "failClosed": true
+      },
+      {
+        "command": "python .cursor/hooks/sin_conflictos.py",
+        "timeout": 10
       }
     ],
     "beforeReadFile": [
