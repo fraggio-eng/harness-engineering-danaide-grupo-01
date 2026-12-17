@@ -1,7 +1,7 @@
 from sqlalchemy import case, select
 from sqlalchemy.orm import Session
 
-from app.models import Ticket
+from app.models import Respuesta, Ticket
 from app.schemas import PRIORIDADES_VALIDAS, TicketCreate
 
 
@@ -25,14 +25,47 @@ def obtener_ticket_por_id_en_bd(db: Session, ticket_id: str) -> Ticket | None:
     return db.scalar(select(Ticket).where(Ticket.id == ticket_id))
 
 
-def listar_tickets_ordenados_en_bd(db: Session) -> list[Ticket]:
-    """Lista los tickets por prioridad (Crítica→Baja) y luego del más antiguo al más reciente."""
+def asignar_ticket_en_bd(db: Session, ticket: Ticket, asignacion: str) -> Ticket:
+    """Guarda la persona asignada y pasa el ticket a En proceso."""
+    ticket.asignacion = asignacion
+    ticket.estado = "En proceso"
+    db.commit()
+    db.refresh(ticket)
+    return ticket
+
+
+def crear_respuesta_en_bd(db: Session, ticket: Ticket, texto: str) -> Respuesta:
+    """Guarda una respuesta de texto asociada al ticket."""
+    respuesta = Respuesta(ticket_id=ticket.id, texto=texto)
+    db.add(respuesta)
+    db.commit()
+    db.refresh(respuesta)
+    return respuesta
+
+
+def listar_tickets_ordenados_en_bd(
+    db: Session,
+    estado: str | None = None,
+    prioridad: str | None = None,
+    cliente: str | None = None,
+) -> list[Ticket]:
+    """Lista los tickets por prioridad (Crítica→Baja) y luego del más antiguo al más reciente.
+
+    Cada filtro informado se compara por igualdad exacta con el valor guardado.
+    """
     orden_prioridad = case(
-        {prioridad: idx for idx, prioridad in enumerate(PRIORIDADES_VALIDAS)},
+        {valor_prioridad: idx for idx, valor_prioridad in enumerate(PRIORIDADES_VALIDAS)},
         value=Ticket.prioridad,
         else_=len(PRIORIDADES_VALIDAS),
     )
-    stmt = select(Ticket).order_by(orden_prioridad, Ticket.fecha_creacion.asc(), Ticket.seq.asc())
+    stmt = select(Ticket)
+    if estado is not None:
+        stmt = stmt.where(Ticket.estado == estado)
+    if prioridad is not None:
+        stmt = stmt.where(Ticket.prioridad == prioridad)
+    if cliente is not None:
+        stmt = stmt.where(Ticket.cliente == cliente)
+    stmt = stmt.order_by(orden_prioridad, Ticket.fecha_creacion.asc(), Ticket.seq.asc())
     return list(db.scalars(stmt).all())
 
 

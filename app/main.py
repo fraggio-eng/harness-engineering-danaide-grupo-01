@@ -4,8 +4,17 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db import get_db, init_db
-from app.schemas import TicketCreate, TicketDetalleResponse, TicketResumenResponse
-from app.services import consultar_ticket, listar_tickets, registrar_ticket
+from app.schemas import RespuestaCreate, RespuestaResponse, TicketAsignacion, TicketCreate, TicketDetalleResponse, TicketResumenResponse
+from app.services import (
+    EstadoNoPermiteAsignar,
+    EstadoNoPermiteResponder,
+    FiltroInvalido,
+    asignar_ticket,
+    consultar_ticket,
+    listar_tickets,
+    registrar_ticket,
+    responder_ticket,
+)
 
 
 @asynccontextmanager
@@ -34,8 +43,19 @@ def crear_ticket(payload: TicketCreate, db: Session = Depends(get_db)):
     "/tickets",
     response_model=list[TicketResumenResponse],
 )
-def obtener_listado_tickets(db: Session = Depends(get_db)):
-    return listar_tickets(db)
+def obtener_listado_tickets(
+    estado: str | None = None,
+    prioridad: str | None = None,
+    cliente: str | None = None,
+    db: Session = Depends(get_db),
+):
+    try:
+        return listar_tickets(db, estado=estado, prioridad=prioridad, cliente=cliente)
+    except FiltroInvalido as error:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(error),
+        )
 
 
 @app.get(
@@ -51,3 +71,47 @@ def obtener_ticket(ticket_id: str, db: Session = Depends(get_db)):
         )
     return ticket
 
+
+@app.post(
+    "/tickets/{ticket_id}/asignacion",
+    response_model=TicketDetalleResponse,
+)
+def asignar_persona_a_ticket(
+    ticket_id: str, payload: TicketAsignacion, db: Session = Depends(get_db)
+):
+    try:
+        ticket = asignar_ticket(db, ticket_id, payload)
+    except EstadoNoPermiteAsignar:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Solo se puede asignar un ticket en estado Abierto.",
+        )
+    if ticket is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="El ticket consultado no existe.",
+        )
+    return ticket
+
+
+@app.post(
+    "/tickets/{ticket_id}/respuestas",
+    response_model=RespuestaResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def registrar_respuesta_en_ticket(
+    ticket_id: str, payload: RespuestaCreate, db: Session = Depends(get_db)
+):
+    try:
+        respuesta = responder_ticket(db, ticket_id, payload)
+    except EstadoNoPermiteResponder:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Solo se puede responder un ticket en estado En proceso.",
+        )
+    if respuesta is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="El ticket consultado no existe.",
+        )
+    return respuesta

@@ -1,12 +1,32 @@
 from sqlalchemy.orm import Session
 
-from app.models import Ticket
+from app.models import Respuesta, Ticket
 from app.repositories import (
+    asignar_ticket_en_bd,
+    crear_respuesta_en_bd,
     crear_ticket_en_bd,
     listar_tickets_ordenados_en_bd,
     obtener_ticket_por_id_en_bd,
 )
-from app.schemas import TicketCreate
+from app.schemas import (
+    ESTADOS_VALIDOS,
+    PRIORIDADES_VALIDAS,
+    RespuestaCreate,
+    TicketAsignacion,
+    TicketCreate,
+)
+
+
+class EstadoNoPermiteAsignar(Exception):
+    """El ticket existe, pero su estado no permite asignarlo."""
+
+
+class EstadoNoPermiteResponder(Exception):
+    """El ticket existe, pero su estado no permite responderlo."""
+
+
+class FiltroInvalido(Exception):
+    """Un filtro del listado está fuera de catálogo o vacío después de recortar."""
 
 
 def registrar_ticket(db: Session, datos: TicketCreate) -> Ticket:
@@ -19,8 +39,44 @@ def consultar_ticket(db: Session, ticket_id: str) -> Ticket | None:
     return obtener_ticket_por_id_en_bd(db, ticket_id)
 
 
-def listar_tickets(db: Session) -> list[Ticket]:
-    """Devuelve todos los tickets ordenados por prioridad y antigüedad."""
-    return listar_tickets_ordenados_en_bd(db)
+def asignar_ticket(db: Session, ticket_id: str, datos: TicketAsignacion) -> Ticket | None:
+    """Asigna una persona al ticket y lo pasa a En proceso. Devuelve None si no existe."""
+    ticket = obtener_ticket_por_id_en_bd(db, ticket_id)
+    if ticket is None:
+        return None
+    if ticket.estado != "Abierto":
+        raise EstadoNoPermiteAsignar
+    return asignar_ticket_en_bd(db, ticket, datos.asignacion)
+
+
+def responder_ticket(db: Session, ticket_id: str, datos: RespuestaCreate) -> Respuesta | None:
+    """Guarda una respuesta en un ticket En proceso. Devuelve None si el ticket no existe."""
+    ticket = obtener_ticket_por_id_en_bd(db, ticket_id)
+    if ticket is None:
+        return None
+    if ticket.estado != "En proceso":
+        raise EstadoNoPermiteResponder
+    return crear_respuesta_en_bd(db, ticket, datos.texto)
+
+
+def listar_tickets(
+    db: Session,
+    estado: str | None = None,
+    prioridad: str | None = None,
+    cliente: str | None = None,
+) -> list[Ticket]:
+    """Devuelve los tickets ordenados por prioridad y antigüedad, filtrados por los valores informados (recortados)."""
+
+    def recortar(valor: str | None) -> str | None:
+        return valor.strip() if valor is not None else None
+
+    estado, prioridad, cliente = recortar(estado), recortar(prioridad), recortar(cliente)
+    if estado is not None and estado not in ESTADOS_VALIDOS:
+        raise FiltroInvalido("El estado informado no es válido.")
+    if prioridad is not None and prioridad not in PRIORIDADES_VALIDAS:
+        raise FiltroInvalido("La prioridad informada no es válida.")
+    if cliente == "":
+        raise FiltroInvalido("El cliente informado no puede estar vacío.")
+    return listar_tickets_ordenados_en_bd(db, estado=estado, prioridad=prioridad, cliente=cliente)
 
 

@@ -1,8 +1,8 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, Integer, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
 
@@ -42,3 +42,16 @@ class Ticket(Base):
         nullable=True,
         default=None,
     )
+    respuestas: Mapped[list["Respuesta"]] = relationship(order_by="Respuesta.seq")
+
+
+class Respuesta(Base):
+    """Respuesta de texto asociada a un ticket (MDA-2)."""
+
+    __tablename__ = "respuestas"
+
+    seq: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    ticket_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("tickets.id"), nullable=False, index=True
+    )
+    texto: Mapped[str] = mapped_column(Text, nullable=False)

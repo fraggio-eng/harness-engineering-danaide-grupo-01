@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, StrictStr, field_validator
 
 PRIORIDADES_VALIDAS = ("Crítica", "Alta", "Media", "Baja")
 PrioridadTicket = Literal["Crítica", "Alta", "Media", "Baja"]
+ESTADOS_VALIDOS = ("Abierto", "En proceso", "Derivado", "Bloqueado", "Cerrado")
 
 
 class TicketCreate(BaseModel):
@@ -27,8 +28,48 @@ class TicketCreate(BaseModel):
         return recortado
 
 
+class TicketAsignacion(BaseModel):
+    """Esquema de entrada para asignar un ticket (R1)."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    asignacion: StrictStr
+
+    @field_validator("asignacion")
+    @classmethod
+    def validar_persona_no_vacia(cls, valor: str) -> str:
+        recortado = valor.strip()
+        if not recortado:
+            raise ValueError("La persona asignada no puede estar vacía ni contener solo espacios.")
+        return recortado
+
+
+class RespuestaCreate(BaseModel):
+    """Esquema de entrada para responder un ticket (R5, R7)."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    texto: StrictStr
+
+    @field_validator("texto")
+    @classmethod
+    def validar_texto_no_vacio(cls, valor: str) -> str:
+        recortado = valor.strip()
+        if not recortado:
+            raise ValueError("El texto de la respuesta no puede estar vacío ni contener solo espacios.")
+        return recortado
+
+
+class RespuestaResponse(BaseModel):
+    """Esquema de salida de una respuesta: solo su texto (R7)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    texto: str
+
+
 class TicketDetalleResponse(BaseModel):
-    """Esquema de salida al crear o consultar un ticket por ID (R3, R4, R7)."""
+    """Esquema de salida al crear o consultar un ticket por ID (R3, R4, R7; MDA-2 R9)."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -41,6 +82,7 @@ class TicketDetalleResponse(BaseModel):
     estado: str
     asignacion: str | None
     fecha_creacion: datetime
+    respuestas: list[RespuestaResponse]
 
 
 class TicketResumenResponse(BaseModel):
