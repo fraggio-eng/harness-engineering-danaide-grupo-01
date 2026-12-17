@@ -144,4 +144,4 @@ Se completa durante la implementación. Anotar acá cada test que nazca verde, c
 
 | Tarea | Test | Resultado del primer intento | Motivo |
 | :--- | :--- | :--- | :--- |
-| | | | |
+| T1 | `test_persistencia_entre_sesiones_mda1` | Verde (1 passed) | `crear_ticket_en_bd` ya hace `commit`, así que otra sesión ve los tickets. El comportamiento existía desde MDA-1; faltaba el test. No se modificó `app/`. |
