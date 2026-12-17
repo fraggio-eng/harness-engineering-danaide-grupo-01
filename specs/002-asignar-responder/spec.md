@@ -40,3 +40,7 @@ La persona asignada y el cliente son texto. En los ejemplos se usan datos invent
 - Pasar a Bloqueado, borrado lógico, chat en vivo, facturación y acceso del cliente final.
 - Autenticación, paginación y edición de cliente, título, categoría, prioridad o descripción.
 - Reasignar un ticket que ya está En proceso, y guardar quién escribió cada respuesta.
+
+## Preguntas abiertas
+
+No quedan preguntas abiertas. Reasignar un ticket En proceso y guardar quién escribió cada respuesta se decidieron fuera de alcance de esta fase.
