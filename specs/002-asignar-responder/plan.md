@@ -32,31 +32,31 @@ Un test por criterio. Los casos borde viajan dentro de ese test (parametrizados 
 | Criterio | Test | Casos borde dentro del test |
 | :--- | :--- | :--- |
 | MDA-1 R3, R6, R7 | `test_persistencia_entre_sesiones_mda1` en `tests/test_persistencia_sesiones.py` | Dos altas iguales con `ana.gomez@example.com`. Otra sesión del mismo archivo SQLite ve los dos ids, el cliente, `Abierto`, `asignacion` nula y SLA nulo |
-| R1 | `test_r1_asignar_rechaza_persona_vacia` | Falta `asignacion`, `null`, `123`, `""` y `"   "`. El ticket sigue Abierto y sin persona |
+| R1 | `test_r1_asignar_rechaza_persona_vacia` | Falta `asignacion`, `null`, `123`, `""` y `"   "`. El ticket sigue Abierto y sin persona. El mismo cuerpo sobre `no-existe-123` da `422` |
 | R2 | `test_r2_asignar_rechaza_si_no_esta_abierto` | Ticket sembrado en En proceso, Derivado, Bloqueado y Cerrado. Sigue con la misma persona y el mismo estado |
 | R3 | `test_r3_asignar_abierto_guarda_persona_y_pasa_a_en_proceso` | `"  Operador Ejemplo  "` se guarda como `Operador Ejemplo` y el estado pasa a En proceso. El resto del alta no cambia y el SLA sigue nulo |
 | R4 | `test_r4_asignar_inexistente_devuelve_404` | Id desconocido y `no-existe-123`. No aparece un ticket nuevo |
-| R5 | `test_r5_responder_rechaza_texto_vacio` | Falta `texto`, `null`, `123`, `""` y `"   "`. No se guarda ninguna respuesta |
-| R6 | `test_r6_responder_rechaza_si_esta_abierto` | Ticket Abierto de `ana.gomez@example.com`. Sigue Abierto y sin respuestas |
+| R5 | `test_r5_responder_rechaza_texto_vacio` | Falta `texto`, `null`, `123`, `""` y `"   "`. No se guarda ninguna respuesta. El mismo cuerpo sobre `no-existe-123` da `422` |
+| R6 | `test_r6_responder_rechaza_si_no_esta_en_proceso` | Ticket de `ana.gomez@example.com` en Abierto, Derivado, Bloqueado y Cerrado (los tres últimos sembrados). Responde `409`, el estado queda igual y no hay respuestas |
 | R7 | `test_r7_responder_en_proceso_guarda_texto_recortado` | `"  Revisamos el acceso.  "` se guarda recortado. El estado sigue En proceso y la asignación sigue `Operador Ejemplo` |
 | R8 | `test_r8_responder_inexistente_devuelve_404` | Id desconocido y `no-existe-123`. No se guarda una respuesta |
-| R9 | `test_r9_consultar_devuelve_respuestas_en_orden` | Dos respuestas en orden de alta, cada una solo con `texto`. Otro ticket En proceso, sin respuestas, devuelve `[]` |
+| R9 | `test_r9_consultar_devuelve_respuestas_en_orden` | Dos respuestas en orden de alta, cada una solo con `texto`. Otro ticket En proceso, sin respuestas, devuelve `[]`. El alta y la asignación también devuelven `"respuestas": []` |
 | R10 | `test_r10_listar_sin_filtros_conserva_orden_mda1` | Mezcla de Abierto y En proceso, varias prioridades. `GET /tickets` sin query conserva orden y campos de MDA-1, sin clave `respuestas` |
-| R11 | `test_r11_listar_filtra_por_estado_prioridad_y_cliente` | Cada filtro solo, los tres juntos, espacios laterales en el query, `Ana.Gomez@example.com` no coincide con `ana.gomez@example.com`, y un cliente sin tickets devuelve `[]`. El orden de MDA-1 se mantiene entre los que coinciden |
-| R12 | `test_r12_listar_rechaza_filtro_fuera_de_catalogo` | Prioridad `alta` y `URGENTE`. Estado `en proceso` y `Resuelto`. El listado se rechaza |
+| R11 | `test_r11_listar_filtra_por_estado_prioridad_y_cliente` | Cada filtro solo, los tres juntos, espacios laterales en `cliente`, `estado` y `prioridad`, `Ana.Gomez@example.com` no coincide con `ana.gomez@example.com`, y un cliente sin tickets devuelve `[]`. El orden de MDA-1 se mantiene entre los que coinciden |
+| R12 | `test_r12_listar_rechaza_filtro_fuera_de_catalogo` | Prioridad `alta`, `URGENTE` y `"   "`. Estado `en proceso`, `Resuelto` y `"   "`. Cliente `"   "`. El listado se rechaza |
 
 ## Lo que el spec no nombra
 
 | Caso no especificado en el spec | Comportamiento por defecto adoptado | Test asociado | R<n> |
 | :--- | :--- | :--- | :--- |
-| Código HTTP al rechazar por estado | `409`. El ticket queda como estaba | `test_r2_asignar_rechaza_si_no_esta_abierto`, `test_r6_responder_rechaza_si_esta_abierto` | R2, R6 |
+| Código HTTP al rechazar por estado | `409`. El ticket queda como estaba | `test_r2_asignar_rechaza_si_no_esta_abierto`, `test_r6_responder_rechaza_si_no_esta_en_proceso` | R2, R6 |
 | Código HTTP al rechazar cuerpo vacío o tipo inválido | `422`, igual que el alta de MDA-1 | `test_r1_asignar_rechaza_persona_vacia`, `test_r5_responder_rechaza_texto_vacio` | R1, R5 |
-| Cuerpo inválido sobre un id que no existe | `422` antes que `404`, porque la validación del cuerpo corre primero | `test_r1_asignar_rechaza_persona_vacia`, `test_r4_asignar_inexistente_devuelve_404` | R1, R4 |
-| Filtro presente y vacío tras recortar (`estado=   `) | Se rechaza el listado con `422` | `test_r12_listar_rechaza_filtro_fuera_de_catalogo` | R12 |
+| Cuerpo inválido sobre un id que no existe | `422` antes que `404`, porque la validación del cuerpo corre primero | `test_r1_asignar_rechaza_persona_vacia`, `test_r5_responder_rechaza_texto_vacio` | R1, R5 |
+| Filtro presente y vacío tras recortar (`estado`, `prioridad` o `cliente` con `"   "`) | Se rechaza el listado con `422` | `test_r12_listar_rechaza_filtro_fuera_de_catalogo` | R12 |
 | Estado del catálogo sin tickets (`estado=Cerrado`) | `200` y `[]` | `test_r11_listar_filtra_por_estado_prioridad_y_cliente` | R11 |
-| Respuesta sobre un estado sembrado que no es Abierto ni En proceso | Desde la revisión de cierre lo fija el spec: R6 rechaza cualquier estado distinto de En proceso. `409` y no se guarda texto | `test_r6_responder_rechaza_si_esta_abierto` | R6 |
+| Respuesta sobre un estado sembrado que no es Abierto ni En proceso | Desde la revisión de cierre lo fija el spec: R6 rechaza cualquier estado distinto de En proceso. `409` y no se guarda texto | `test_r6_responder_rechaza_si_no_esta_en_proceso` | R6 |
 | Cuerpo con `autor` | Se ignora. La respuesta guardada solo tiene `texto` | `test_r7_responder_en_proceso_guarda_texto_recortado` | R7 |
-| Alta (`POST /tickets`) y asignación, después de sumar `respuestas` al detalle | Devuelven `"respuestas": []` porque usan el mismo esquema de detalle. El listado no cambia | `test_r7_consultar_existente_devuelve_detalle` | R9 |
+| Alta (`POST /tickets`) y asignación, después de sumar `respuestas` al detalle | Devuelven `"respuestas": []` porque usan el mismo esquema de detalle. El listado no cambia | `test_r9_consultar_devuelve_respuestas_en_orden` | R9 |
 | Cuerpo del `201` al responder | `{"texto": "..."}` con el texto recortado, mismo formato que cada respuesta en R9 | `test_r7_responder_en_proceso_guarda_texto_recortado` | R7 |
 | `GET /tickets/{id}` de un ticket sin respuestas, después de sumar el campo | Incluye `"respuestas": []` | `test_r9_consultar_devuelve_respuestas_en_orden` y el test ya existente `test_r7_consultar_existente_devuelve_detalle` | R9 |
 

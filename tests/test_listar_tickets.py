@@ -188,6 +188,7 @@ def test_r10_listar_sin_filtros_conserva_orden_mda1(client):
         ),
         ({"cliente": "  ana.gomez@example.com  "}, ["Crítica ana abierto", "Alta ana abierto", "Media ana en proceso"]),
         ({"estado": "  En proceso  "}, ["Alta otro en proceso", "Media ana en proceso"]),
+        ({"prioridad": "  Alta  "}, ["Alta ana abierto", "Alta otro en proceso"]),
         ({"cliente": "Ana.Gomez@example.com"}, []),
         ({"estado": "Cerrado"}, []),
         ({"cliente": "sin.tickets@example.com"}, []),
@@ -199,6 +200,7 @@ def test_r10_listar_sin_filtros_conserva_orden_mda1(client):
         "los_tres",
         "cliente_con_espacios",
         "estado_con_espacios",
+        "prioridad_con_espacios",
         "cliente_otra_mayuscula",
         "estado_sin_tickets",
         "cliente_sin_tickets",
@@ -239,8 +241,18 @@ def test_r11_listar_filtra_por_estado_prioridad_y_cliente(client, filtros, titul
         {"estado": "en proceso"},
         {"estado": "Resuelto"},
         {"estado": "   "},
+        {"prioridad": "   "},
+        {"cliente": "   "},
     ],
-    ids=["prioridad_minuscula", "prioridad_inexistente", "estado_minuscula", "estado_inexistente", "estado_vacio"],
+    ids=[
+        "prioridad_minuscula",
+        "prioridad_inexistente",
+        "estado_minuscula",
+        "estado_inexistente",
+        "estado_vacio",
+        "prioridad_vacia",
+        "cliente_vacio",
+    ],
 )
 def test_r12_listar_rechaza_filtro_fuera_de_catalogo(client, filtros):
     client.post(

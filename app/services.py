@@ -25,8 +25,8 @@ class EstadoNoPermiteResponder(Exception):
     """El ticket existe, pero su estado no permite responderlo."""
 
 
-class FiltroFueraDeCatalogo(Exception):
-    """El estado o la prioridad informados para listar no están en su catálogo."""
+class FiltroInvalido(Exception):
+    """Un filtro del listado está fuera de catálogo o vacío después de recortar."""
 
 
 def registrar_ticket(db: Session, datos: TicketCreate) -> Ticket:
@@ -72,9 +72,11 @@ def listar_tickets(
 
     estado, prioridad, cliente = recortar(estado), recortar(prioridad), recortar(cliente)
     if estado is not None and estado not in ESTADOS_VALIDOS:
-        raise FiltroFueraDeCatalogo("El estado informado no es válido.")
+        raise FiltroInvalido("El estado informado no es válido.")
     if prioridad is not None and prioridad not in PRIORIDADES_VALIDAS:
-        raise FiltroFueraDeCatalogo("La prioridad informada no es válida.")
+        raise FiltroInvalido("La prioridad informada no es válida.")
+    if cliente == "":
+        raise FiltroInvalido("El cliente informado no puede estar vacío.")
     return listar_tickets_ordenados_en_bd(db, estado=estado, prioridad=prioridad, cliente=cliente)
 
 

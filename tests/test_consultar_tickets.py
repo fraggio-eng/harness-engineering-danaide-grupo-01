@@ -55,7 +55,9 @@ def test_r9_consultar_devuelve_respuestas_en_orden(client):
     con_respuestas = client.post("/tickets", json=PAYLOAD_EN_PROCESO).json()
     sin_respuestas = client.post("/tickets", json=PAYLOAD_EN_PROCESO).json()
     for ticket in (con_respuestas, sin_respuestas):
-        client.post(f"/tickets/{ticket['id']}/asignacion", json={"asignacion": "Operador Ejemplo"})
+        assert ticket["respuestas"] == []
+        asignado = client.post(f"/tickets/{ticket['id']}/asignacion", json={"asignacion": "Operador Ejemplo"})
+        assert asignado.json()["respuestas"] == []
     client.post(
         f"/tickets/{con_respuestas['id']}/respuestas",
         json={"texto": "Revisamos el acceso.", "autor": "ana.gomez@example.com"},

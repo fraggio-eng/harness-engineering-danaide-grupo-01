@@ -45,6 +45,8 @@ def test_r1_asignar_rechaza_persona_vacia(client, db_session, cuerpo):
     ticket = db_session.scalar(select(Ticket).where(Ticket.id == creado["id"]))
     assert ticket.asignacion is None
     assert ticket.estado == "Abierto"
+    sin_ticket = client.post("/tickets/no-existe-123/asignacion", json=cuerpo)
+    assert sin_ticket.status_code == 422
 
 
 def test_r3_asignar_abierto_guarda_persona_y_pasa_a_en_proceso(client, db_session):

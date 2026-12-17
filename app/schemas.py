@@ -47,6 +47,8 @@ class TicketAsignacion(BaseModel):
 class RespuestaCreate(BaseModel):
     """Esquema de entrada para responder un ticket (R5, R7)."""
 
+    model_config = ConfigDict(extra="ignore")
+
     texto: StrictStr
 
     @field_validator("texto")

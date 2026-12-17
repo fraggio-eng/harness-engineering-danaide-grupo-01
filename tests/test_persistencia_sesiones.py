@@ -4,6 +4,8 @@ Sin prefijo test_r<n>_ a propósito: el gate de trazabilidad junta los test_rN d
 todo el repo y un test_r3_ acá haría figurar cubierto el R3 de MDA-2.
 Ver specs/002-asignar-responder/plan.md, punto 2.
 """
+import os
+
 from sqlalchemy import select
 
 from app.db import create_engine_for_url, create_session_factory
@@ -18,13 +20,13 @@ PAYLOAD = {
 }
 
 
-def test_persistencia_entre_sesiones_mda1(client, tmp_path):
+def test_persistencia_entre_sesiones_mda1(client):
     respuestas = [client.post("/tickets", json=PAYLOAD) for _ in range(2)]
     assert [r.status_code for r in respuestas] == [201, 201]
     ids = [r.json()["id"] for r in respuestas]
 
-    # Otra sesión, con su propio engine, sobre el mismo archivo SQLite del fixture.
-    engine = create_engine_for_url(f"sqlite:///{tmp_path / 'test_api.db'}")
+    # Otra sesión, con su propio engine, sobre la misma base que fija el fixture en DATABASE_URL.
+    engine = create_engine_for_url(os.environ["DATABASE_URL"])
     otra_sesion = create_session_factory(engine)()
     try:
         tickets = otra_sesion.scalars(select(Ticket).where(Ticket.id.in_(ids))).all()

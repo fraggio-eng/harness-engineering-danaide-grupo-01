@@ -74,7 +74,7 @@ Las tareas marcadas con **[CRÍTICA]** forman parte de la ruta crítica para com
 - **Criterios:** `R6`
 - **Dependencias:** T7
 - **Ciclo TDD:**
-  1. **Test:** `test_r6_responder_rechaza_si_esta_abierto`. Ticket Abierto de `ana.gomez@example.com` y, en el mismo test, uno sembrado en Cerrado. Texto `Revisamos el acceso.`. Espera `409`, estado intacto y ninguna respuesta.
+  1. **Test:** `test_r6_responder_rechaza_si_no_esta_en_proceso`. Ticket Abierto de `ana.gomez@example.com` y, en el mismo test, uno sembrado en Cerrado. Texto `Revisamos el acceso.`. Espera `409`, estado intacto y ninguna respuesta.
   2. **Ver fallar:** Rojo correcto: guarda la respuesta o cambia el estado.
   3. **Código:** Solo un ticket En proceso acepta respuesta. Cualquier otro estado responde `409` sin insertar.
 
@@ -146,3 +146,9 @@ Se completa durante la implementación. Anotar acá cada test que nazca verde, c
 | :--- | :--- | :--- | :--- |
 | T1 | `test_persistencia_entre_sesiones_mda1` | Verde (1 passed) | `crear_ticket_en_bd` ya hace `commit`, así que otra sesión ve los tickets. El comportamiento existía desde MDA-1; faltaba el test. No se modificó `app/`. |
 | T11 | `test_r10_listar_sin_filtros_conserva_orden_mda1` | Verde (1 passed) | `GET /tickets` sin query ya devuelve el orden y los campos de MDA-1, y T10 no sumó `respuestas` al listado. El test queda como traba antes de agregar los filtros (punto 5 de plan.md). Se comprobó que falla si se cambia el orden o se agrega un campo al listado. No se modificó `app/`. |
+| Revisión | `test_r6_responder_rechaza_si_no_esta_en_proceso` (casos Derivado y Bloqueado) | Verde (2 passed) | Desde T8 el servicio rechaza cualquier estado distinto de En proceso; faltaban los casos. No se modificó `app/`. |
+| Revisión | `test_r1_asignar_rechaza_persona_vacia` y `test_r5_responder_rechaza_texto_vacio` (cuerpo inválido sobre `no-existe-123`) | Verde (10 passed) | FastAPI valida el cuerpo antes de entrar a la ruta, así que el `422` sale antes que el `404`. No se modificó `app/`. |
+| Revisión | `test_r9_consultar_devuelve_respuestas_en_orden` (alta y asignación con `"respuestas": []`) | Verde (1 passed) | Desde T10 el alta y la asignación usan el esquema de detalle, que incluye `respuestas`. No se modificó `app/`. |
+| Revisión | `test_r11_listar_filtra_por_estado_prioridad_y_cliente` (caso `prioridad="  Alta  "`) | Verde (1 passed) | Desde T12 el servicio recorta los tres filtros. No se modificó `app/`. |
+| Revisión | `test_r12_listar_rechaza_filtro_fuera_de_catalogo` (caso `prioridad="   "`) | Verde (1 passed) | `""` no está en el catálogo de prioridades desde T13. No se modificó `app/`. |
+| Revisión | `test_r12_listar_rechaza_filtro_fuera_de_catalogo` (caso `cliente="   "`) | Rojo (`200 == 422`) | Se agregó el rechazo de `cliente` vacío tras recortar en `listar_tickets`; la excepción pasó a llamarse `FiltroInvalido`. |
