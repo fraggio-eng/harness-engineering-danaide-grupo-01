@@ -10,6 +10,10 @@ from app.repositories import (
 from app.schemas import TicketAsignacion, TicketCreate
 
 
+class EstadoNoPermiteAsignar(Exception):
+    """El ticket existe, pero su estado no permite asignarlo."""
+
+
 def registrar_ticket(db: Session, datos: TicketCreate) -> Ticket:
     """Crea y registra un nuevo ticket en estado inicial Abierto y sin SLA."""
     return crear_ticket_en_bd(db, datos)
@@ -25,6 +29,8 @@ def asignar_ticket(db: Session, ticket_id: str, datos: TicketAsignacion) -> Tick
     ticket = obtener_ticket_por_id_en_bd(db, ticket_id)
     if ticket is None:
         return None
+    if ticket.estado != "Abierto":
+        raise EstadoNoPermiteAsignar
     return asignar_ticket_en_bd(db, ticket, datos.asignacion)
 
 

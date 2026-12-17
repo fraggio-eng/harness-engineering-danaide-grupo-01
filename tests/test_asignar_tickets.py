@@ -71,3 +71,27 @@ def test_r3_asignar_abierto_guarda_persona_y_pasa_a_en_proceso(client, db_sessio
     assert {campo: getattr(ticket, campo) for campo in campos_del_alta} == alta
     assert ticket.sla_primera_respuesta_vence_en is None
     assert ticket.sla_resolucion_vence_en is None
+
+
+@pytest.mark.parametrize("estado", ["En proceso", "Derivado", "Bloqueado", "Cerrado"])
+def test_r2_asignar_rechaza_si_no_esta_abierto(client, db_session, estado):
+    creado = client.post("/tickets", json=PAYLOAD_ABIERTO).json()
+    consulta = select(Ticket).where(Ticket.id == creado["id"])
+    ticket = db_session.scalar(consulta)
+    ticket.estado = estado
+    if estado == "En proceso":
+        ticket.asignacion = "Operador Ejemplo"
+    db_session.commit()
+    antes = (ticket.asignacion, ticket.estado)
+
+    response = client.post(
+        f"/tickets/{creado['id']}/asignacion",
+        json={"asignacion": "Otra Persona Ejemplo"},
+    )
+
+    assert response.status_code == 409
+    detalle = response.json()["detail"].lower()
+    assert "abierto" in detalle and "asignar" in detalle
+    db_session.expire_all()
+    ticket = db_session.scalar(consulta)
+    assert (ticket.asignacion, ticket.estado) == antes
