@@ -10,7 +10,7 @@ Va con failClosed: true en hooks.json. Ante un error propio, niega la lectura.
 import json
 import re
 import sys
-from pathlib import PurePath
+
 
 PROHIBIDOS = [
     (re.compile(r"(?:^|/)\.env(?:\.(?!example$)[\w.-]+)?$"), "un .env con secretos"),
@@ -30,7 +30,8 @@ def responder(permiso, usuario=""):
 
 def decidir(ruta):
     """Devuelve (permiso, motivo). Separada de main para poder testearla."""
-    normalizada = PurePath(ruta).as_posix()
+    # Barras de Windows a "/" en cualquier sistema: PurePath en Linux no las toma como separador.
+    normalizada = str(ruta).replace("\\", "/")
     for patron, motivo in PROHIBIDOS:
         if patron.search(normalizada):
             return "deny", motivo
