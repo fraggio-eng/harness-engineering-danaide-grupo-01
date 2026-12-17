@@ -4,7 +4,7 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db import get_db, init_db
-from app.schemas import TicketAsignacion, TicketCreate, TicketDetalleResponse, TicketResumenResponse
+from app.schemas import RespuestaCreate, TicketAsignacion, TicketCreate, TicketDetalleResponse, TicketResumenResponse
 from app.services import (
     EstadoNoPermiteAsignar,
     asignar_ticket,
@@ -85,7 +85,9 @@ def asignar_persona_a_ticket(
     "/tickets/{ticket_id}/respuestas",
     status_code=status.HTTP_201_CREATED,
 )
-def registrar_respuesta_en_ticket(ticket_id: str, db: Session = Depends(get_db)):
+def registrar_respuesta_en_ticket(
+    ticket_id: str, payload: RespuestaCreate, db: Session = Depends(get_db)
+):
     ticket = responder_ticket(db, ticket_id)
     if ticket is None:
         raise HTTPException(

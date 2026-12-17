@@ -1,7 +1,7 @@
 import pytest
 from sqlalchemy import select, text
 
-from app.models import Ticket
+from app.models import Respuesta, Ticket
 
 
 @pytest.mark.parametrize("ticket_id", ["00000000-0000-0000-0000-000000000000", "no-existe-123"])
@@ -15,3 +15,37 @@ def test_r8_responder_inexistente_devuelve_404(client, db_session, ticket_id):
     assert "no existe" in response.json()["detail"].lower()
     assert db_session.scalars(select(Ticket)).all() == []
     assert db_session.scalar(text("SELECT COUNT(*) FROM respuestas")) == 0
+
+
+PAYLOAD_EN_PROCESO = {
+    "cliente": "ana.gomez@example.com",
+    "titulo": "Sin acceso a la VPN",
+    "categoria": "Redes",
+    "prioridad": "Media",
+    "descripcion": "La conexión se corta al iniciar sesión.",
+}
+
+
+@pytest.mark.parametrize(
+    "cuerpo",
+    [
+        {},
+        {"texto": None},
+        {"texto": 123},
+        {"texto": ""},
+        {"texto": "   "},
+    ],
+    ids=["falta", "nulo", "numero", "vacio", "solo_espacios"],
+)
+def test_r5_responder_rechaza_texto_vacio(client, db_session, cuerpo):
+    creado = client.post("/tickets", json=PAYLOAD_EN_PROCESO).json()
+    asignado = client.post(
+        f"/tickets/{creado['id']}/asignacion",
+        json={"asignacion": "Operador Ejemplo"},
+    )
+    assert asignado.json()["estado"] == "En proceso"
+
+    response = client.post(f"/tickets/{creado['id']}/respuestas", json=cuerpo)
+
+    assert response.status_code == 422
+    assert db_session.scalars(select(Respuesta)).all() == []
