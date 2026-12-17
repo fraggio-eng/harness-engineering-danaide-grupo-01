@@ -49,3 +49,26 @@ def test_r5_responder_rechaza_texto_vacio(client, db_session, cuerpo):
 
     assert response.status_code == 422
     assert db_session.scalars(select(Respuesta)).all() == []
+
+
+@pytest.mark.parametrize("estado", ["Abierto", "Cerrado"])
+def test_r6_responder_rechaza_si_esta_abierto(client, db_session, estado):
+    creado = client.post("/tickets", json=PAYLOAD_EN_PROCESO).json()
+    consulta = select(Ticket).where(Ticket.id == creado["id"])
+    ticket = db_session.scalar(consulta)
+    ticket.estado = estado
+    db_session.commit()
+    antes = (ticket.asignacion, ticket.estado)
+
+    response = client.post(
+        f"/tickets/{creado['id']}/respuestas",
+        json={"texto": "Revisamos el acceso."},
+    )
+
+    assert response.status_code == 409
+    detalle = response.json()["detail"].lower()
+    assert "en proceso" in detalle and "responder" in detalle
+    db_session.expire_all()
+    ticket = db_session.scalar(consulta)
+    assert (ticket.asignacion, ticket.estado) == antes
+    assert db_session.scalars(select(Respuesta)).all() == []

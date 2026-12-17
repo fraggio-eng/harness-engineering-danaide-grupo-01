@@ -14,6 +14,10 @@ class EstadoNoPermiteAsignar(Exception):
     """El ticket existe, pero su estado no permite asignarlo."""
 
 
+class EstadoNoPermiteResponder(Exception):
+    """El ticket existe, pero su estado no permite responderlo."""
+
+
 def registrar_ticket(db: Session, datos: TicketCreate) -> Ticket:
     """Crea y registra un nuevo ticket en estado inicial Abierto y sin SLA."""
     return crear_ticket_en_bd(db, datos)
@@ -36,7 +40,12 @@ def asignar_ticket(db: Session, ticket_id: str, datos: TicketAsignacion) -> Tick
 
 def responder_ticket(db: Session, ticket_id: str) -> Ticket | None:
     """Busca el ticket a responder. Devuelve None si no existe; guardar la respuesta llega en T9 (R7)."""
-    return obtener_ticket_por_id_en_bd(db, ticket_id)
+    ticket = obtener_ticket_por_id_en_bd(db, ticket_id)
+    if ticket is None:
+        return None
+    if ticket.estado != "En proceso":
+        raise EstadoNoPermiteResponder
+    return ticket
 
 
 def listar_tickets(db: Session) -> list[Ticket]:

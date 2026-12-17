@@ -7,6 +7,7 @@ from app.db import get_db, init_db
 from app.schemas import RespuestaCreate, TicketAsignacion, TicketCreate, TicketDetalleResponse, TicketResumenResponse
 from app.services import (
     EstadoNoPermiteAsignar,
+    EstadoNoPermiteResponder,
     asignar_ticket,
     consultar_ticket,
     listar_tickets,
@@ -88,7 +89,13 @@ def asignar_persona_a_ticket(
 def registrar_respuesta_en_ticket(
     ticket_id: str, payload: RespuestaCreate, db: Session = Depends(get_db)
 ):
-    ticket = responder_ticket(db, ticket_id)
+    try:
+        ticket = responder_ticket(db, ticket_id)
+    except EstadoNoPermiteResponder:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Solo se puede responder un ticket en estado En proceso.",
+        )
     if ticket is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
