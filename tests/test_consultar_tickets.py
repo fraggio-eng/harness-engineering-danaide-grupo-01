@@ -27,6 +27,7 @@ def test_r7_consultar_existente_devuelve_detalle(client):
         "prioridad": PAYLOAD_CONSULTA["prioridad"],
         "asignacion": None,
         "estado": "Abierto",
+        "respuestas": [],
     }
 
 
@@ -39,3 +40,36 @@ def test_r8_consultar_inexistente_devuelve_404(client, ticket_id):
 
     assert response.status_code == 404
     assert "no existe" in response.json()["detail"].lower()
+
+
+PAYLOAD_EN_PROCESO = {
+    "cliente": "ana.gomez@example.com",
+    "titulo": "Sin acceso a la VPN",
+    "categoria": "Redes",
+    "prioridad": "Media",
+    "descripcion": "La conexión se corta al iniciar sesión.",
+}
+
+
+def test_r9_consultar_devuelve_respuestas_en_orden(client):
+    con_respuestas = client.post("/tickets", json=PAYLOAD_EN_PROCESO).json()
+    sin_respuestas = client.post("/tickets", json=PAYLOAD_EN_PROCESO).json()
+    for ticket in (con_respuestas, sin_respuestas):
+        client.post(f"/tickets/{ticket['id']}/asignacion", json={"asignacion": "Operador Ejemplo"})
+    client.post(
+        f"/tickets/{con_respuestas['id']}/respuestas",
+        json={"texto": "Revisamos el acceso.", "autor": "ana.gomez@example.com"},
+    )
+    client.post(
+        f"/tickets/{con_respuestas['id']}/respuestas",
+        json={"texto": "Reiniciamos la conexión."},
+    )
+
+    detalle = client.get(f"/tickets/{con_respuestas['id']}").json()
+    vacio = client.get(f"/tickets/{sin_respuestas['id']}").json()
+
+    assert detalle.get("respuestas") == [
+        {"texto": "Revisamos el acceso."},
+        {"texto": "Reiniciamos la conexión."},
+    ]
+    assert vacio.get("respuestas") == []
