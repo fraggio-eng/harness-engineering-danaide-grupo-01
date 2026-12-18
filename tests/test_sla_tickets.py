@@ -1,5 +1,5 @@
 """MDA-4: SLA por prioridad (specs/004-sla/spec.md)."""
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import select
@@ -43,3 +43,38 @@ def test_r2_crear_calcula_vencimiento_resolucion_por_prioridad(client, db_sessio
     assert ticket.sla_resolucion_vence_en is not None
     vence = como_utc(ticket.sla_resolucion_vence_en)
     assert vence - como_utc(ticket.fecha_creacion) == timedelta(hours=horas)
+
+
+def test_r4_primera_respuesta_guarda_fecha_y_hora(client, db_session):
+    creado = client.post("/tickets", json=payload_ticket("Media")).json()
+    consulta = select(Ticket).where(Ticket.id == creado["id"])
+
+    def primera_respuesta_en():
+        db_session.expire_all()
+        return db_session.scalar(consulta).primera_respuesta_en
+
+    # Respuesta rechazada con el ticket Abierto: no deja fecha.
+    abierto = client.post(f"/tickets/{creado['id']}/respuestas", json={"texto": "Revisamos el acceso."})
+    assert abierto.status_code == 409
+    assert primera_respuesta_en() is None
+
+    # Asignar no cuenta como respuesta.
+    asignado = client.post(f"/tickets/{creado['id']}/asignacion", json={"asignacion": "Operador Ejemplo"})
+    assert asignado.status_code == 200
+    assert primera_respuesta_en() is None
+
+    # Respuestas rechazadas por texto vacío o id inexistente: no dejan fecha.
+    vacia = client.post(f"/tickets/{creado['id']}/respuestas", json={"texto": "   "})
+    assert vacia.status_code == 422
+    inexistente = client.post("/tickets/no-existe-123/respuestas", json={"texto": "Revisamos el acceso."})
+    assert inexistente.status_code == 404
+    assert primera_respuesta_en() is None
+
+    antes = datetime.now(timezone.utc)
+    response = client.post(f"/tickets/{creado['id']}/respuestas", json={"texto": "Revisamos el acceso."})
+    despues = datetime.now(timezone.utc)
+
+    assert response.status_code == 201
+    guardada = primera_respuesta_en()
+    assert guardada is not None
+    assert antes <= como_utc(guardada) <= despues

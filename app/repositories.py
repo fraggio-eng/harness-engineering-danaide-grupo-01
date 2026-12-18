@@ -47,12 +47,24 @@ def asignar_ticket_en_bd(db: Session, ticket: Ticket, asignacion: str) -> Ticket
 
 
 def crear_respuesta_en_bd(db: Session, ticket: Ticket, texto: str) -> Respuesta:
-    """Guarda una respuesta de texto asociada al ticket."""
+    """Guarda una respuesta de texto asociada al ticket y, en la misma transacción, la fecha de la primera respuesta (MDA-4)."""
     respuesta = Respuesta(ticket_id=ticket.id, texto=texto)
     db.add(respuesta)
+    registrar_primera_respuesta_en_bd(db, ticket.id, datetime.now(timezone.utc))
     db.commit()
     db.refresh(respuesta)
     return respuesta
+
+
+def registrar_primera_respuesta_en_bd(db: Session, ticket_id: str, ahora: datetime) -> int:
+    """Guarda la fecha de la primera respuesta del ticket en un solo UPDATE, sin commit.
+
+    Devuelve las filas cambiadas.
+    """
+    resultado = db.execute(
+        update(Ticket).where(Ticket.id == ticket_id).values(primera_respuesta_en=ahora)
+    )
+    return resultado.rowcount
 
 
 def cerrar_ticket_en_bd(db: Session, ticket_id: str) -> int:

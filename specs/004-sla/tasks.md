@@ -87,4 +87,6 @@ Se completa durante la implementación. Anotar acá cada test que nazca verde, c
 | T2 | `test_r4_crear_valido_…`, `test_r4_crear_ignora_…` (48 h), `test_persistencia_entre_sesiones_mda1` (72 h), línea de resolución | Rojo (`assert None == fecha_creacion + N h`) | Resolución nula. |
 | T2 | `test_r3_asignar_…`, `test_r4_cerrar_…` (línea de resolución) | Rojo (`assert None is not None`) | Nula desde el alta. |
 | T2 | Suites | Verde | ruff sin errores; aplicación 119 passed; total 216 passed. |
+| T3 | `test_r4_primera_respuesta_guarda_fecha_y_hora` | Rojo (`AttributeError: 'Ticket' object has no attribute 'primera_respuesta_en'`) | Previsto en la tarea: faltaba la columna. Rojo de fondo, comprobado en una copia con solo la columna (sin el UPDATE): falla en `assert guardada is not None` (`assert None is not None`). Los controles previos (409 con el ticket Abierto, asignar, 422 y 404) pasan con la fecha nula. |
+| T3 | Suites | Verde | ruff sin errores; aplicación 120 passed (los 12 de responder de MDA-2 en verde); total 217 passed. El UPDATE es la versión mínima, sin `IS NULL`; el control de estado de responder no cambió. |
 | Pendiente | Helper de zona horaria duplicado | — | `en_utc` (`tests/test_cerrar_tickets.py`, MDA-3) y `como_utc` (`app/fechas.py`) hacen lo mismo. No se unifican en esta fase. |
