@@ -25,6 +25,10 @@ class EstadoNoPermiteResponder(Exception):
     """El ticket existe, pero su estado no permite responderlo."""
 
 
+class EstadoNoPermiteCerrar(Exception):
+    """El ticket existe, pero su estado no permite cerrarlo."""
+
+
 class FiltroInvalido(Exception):
     """Un filtro del listado está fuera de catálogo o vacío después de recortar."""
 
@@ -61,7 +65,12 @@ def responder_ticket(db: Session, ticket_id: str, datos: RespuestaCreate) -> Res
 
 def cerrar_ticket(db: Session, ticket_id: str) -> Ticket | None:
     """Busca el ticket a cerrar. Devuelve None si no existe. Todavía no cambia el estado."""
-    return obtener_ticket_por_id_en_bd(db, ticket_id)
+    ticket = obtener_ticket_por_id_en_bd(db, ticket_id)
+    if ticket is None:
+        return None
+    if ticket.estado == "Cerrado":
+        raise EstadoNoPermiteCerrar
+    return ticket
 
 
 def listar_tickets(

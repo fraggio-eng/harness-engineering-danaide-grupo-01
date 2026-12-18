@@ -42,6 +42,11 @@ class Ticket(Base):
         nullable=True,
         default=None,
     )
+    fecha_cierre: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        default=None,
+    )
     respuestas: Mapped[list["Respuesta"]] = relationship(order_by="Respuesta.seq")
 
 

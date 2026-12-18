@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 import pytest
 from sqlalchemy import select
 
@@ -11,3 +13,35 @@ def test_r1_cerrar_inexistente_devuelve_404(client, db_session, ticket_id):
     assert response.status_code == 404
     assert "no existe" in response.json()["detail"].lower()
     assert db_session.scalars(select(Ticket)).all() == []
+
+
+PAYLOAD_TICKET = {
+    "cliente": "ana.gomez@example.com",
+    "titulo": "Sin acceso a la VPN",
+    "categoria": "Redes",
+    "prioridad": "Media",
+    "descripcion": "La conexión se corta al iniciar sesión.",
+}
+
+
+def test_r2_cerrar_rechaza_si_ya_esta_cerrado(client, db_session):
+    creado = client.post("/tickets", json=PAYLOAD_TICKET).json()
+    consulta = select(Ticket).where(Ticket.id == creado["id"])
+    ticket = db_session.scalar(consulta)
+    ticket.estado = "Cerrado"
+    ticket.asignacion = "Operador Ejemplo"
+    ticket.cliente = "Cliente anónimo"
+    ticket.fecha_cierre = datetime(2026, 1, 15, 10, 30, tzinfo=timezone.utc)
+    db_session.commit()
+    db_session.expire_all()
+    ticket = db_session.scalar(consulta)
+    antes = (ticket.estado, ticket.cliente, ticket.fecha_cierre)
+
+    response = client.post(f"/tickets/{creado['id']}/cierre")
+
+    assert response.status_code == 409
+    detalle = response.json()["detail"].lower()
+    assert "en proceso" in detalle and "cerrar" in detalle
+    db_session.expire_all()
+    ticket = db_session.scalar(consulta)
+    assert (ticket.estado, ticket.cliente, ticket.fecha_cierre) == antes
