@@ -19,7 +19,7 @@ La persona asignada y el cliente son texto. En los ejemplos se usan datos invent
 ## Criterios
 
 - **R1.** SI falta la persona al asignar, o queda vacía después de recortar espacios, ENTONCES el sistema DEBE rechazar la asignación y dejar el ticket como estaba.
-- **R2.** SI se asigna una persona a un ticket que no está en estado Abierto, ENTONCES el sistema DEBE rechazar la asignación y dejar el ticket como estaba.
+- **R2.** SI se asigna una persona a un ticket que no está en estado Abierto, ENTONCES el sistema DEBE rechazar la asignación y dejar el ticket como estaba. *Nota: desde MDA-5, también se acepta asignar un ticket en estado Derivado (ver [specs/005-escalar](../005-escalar/spec.md), R7); el rechazo sigue vigente para los demás estados.*
 - **R3.** CUANDO se asigna una persona a un ticket en estado Abierto, el sistema DEBE guardar esa persona recortando espacios al inicio y al final y pasar el estado a En proceso.
 - **R4.** SI se asigna una persona a un identificador que no corresponde a ningún ticket, ENTONCES el sistema DEBE indicar que no existe.
 - **R5.** SI falta el texto de la respuesta, o queda vacío después de recortar espacios, ENTONCES el sistema DEBE rechazar la respuesta y no guardarla.
@@ -27,7 +27,7 @@ La persona asignada y el cliente son texto. En los ejemplos se usan datos invent
 - **R7.** CUANDO se registra una respuesta con texto en un ticket en estado En proceso, el sistema DEBE guardarla asociada a ese ticket, recortando espacios al inicio y al final.
 - **R8.** SI se registra una respuesta en un identificador que no corresponde a ningún ticket, ENTONCES el sistema DEBE indicar que no existe.
 - **R9.** CUANDO se consulta un ticket, el sistema DEBE devolver sus respuestas en el orden en que se registraron, cada una solo con su texto, o ninguna si todavía no hay.
-- **R10.** CUANDO se listan los tickets sin informar estado, prioridad ni cliente, el sistema DEBE devolver el listado con el orden y los datos definidos en MDA-1.
+- **R10.** CUANDO se listan los tickets sin informar estado, prioridad ni cliente, el sistema DEBE devolver el listado con el orden y los datos definidos en MDA-1. *Nota: desde MDA-5, cada ítem del listado suma su nivel (ver [specs/005-escalar](../005-escalar/spec.md), R9); el orden sigue vigente.*
 - **R11.** CUANDO se listan los tickets informando estado, prioridad, cliente o una combinación de ellos, el sistema DEBE devolver solo los que coinciden con cada filtro informado, recortando espacios y por igualdad exacta con el valor guardado, en el orden definido en MDA-1.
 - **R12.** SI la prioridad informada no es Crítica, Alta, Media ni Baja, o el estado informado no es Abierto, En proceso, Derivado, Bloqueado ni Cerrado, ENTONCES el sistema DEBE rechazar el listado.
 

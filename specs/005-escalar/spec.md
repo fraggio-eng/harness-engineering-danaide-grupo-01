@@ -54,4 +54,4 @@ En los ejemplos se usan datos inventados, como el cliente `ana.gomez@example.com
 
 ## Preguntas abiertas
 
-- ¿Se suma una nota al R2 y al R10 de MDA-2, como se hizo con el R5 de MDA-1 en MDA-4, para indicar que esta fase los amplía (asignar desde Derivado y nivel en el listado)?
+No quedan preguntas abiertas. El R2 y el R10 de MDA-2 suman una nota que remite a este spec (asignar desde Derivado y nivel en el listado), como se hizo con el R5 de MDA-1 en MDA-4.
