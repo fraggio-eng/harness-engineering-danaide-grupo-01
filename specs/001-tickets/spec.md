@@ -22,7 +22,7 @@ Al crearlo, el ticket lleva cliente, título, categoría, prioridad y descripci�
 - **R2.** SI la prioridad no es Crítica, Alta, Media ni Baja, ENTONCES el sistema DEBE rechazar la creación y no guardar el ticket.
 - **R3.** CUANDO se crea un ticket válido, el sistema DEBE guardarlo y devolver cliente, título, categoría, prioridad y descripción recortando espacios al inicio y al final.
 - **R4.** CUANDO se crea un ticket, el sistema DEBE asignarle un identificador único, estado Abierto, fecha de creación y asignación vacía.
-- **R5.** CUANDO se crea un ticket, el sistema DEBE guardarlo sin vencimiento de SLA. *Nota: Desde MDA-4, el vencimiento se calcula al crear (ver [specs/004-sla](../004-sla/spec.md), R1 y R2).*
+- **R5.** CUANDO se crea un ticket, el sistema DEBE guardarlo sin vencimiento de SLA. *Nota: desde MDA-4, la parte «sin vencimiento de SLA» queda reemplazada por R1 y R2 de [specs/004-sla](../004-sla/spec.md): los vencimientos se calculan al crear. El resto del criterio (guardar el ticket al crearlo) sigue vigente.*
 - **R6.** DONDE dos creaciones traen los mismos datos, el sistema DEBE guardar dos tickets distintos.
 - **R7.** CUANDO se consulta un identificador que corresponde a un ticket, el sistema DEBE devolver ese ticket con cliente, título, categoría, descripción, fecha de creación, prioridad, asignación y estado.
 - **R8.** SI el identificador consultado no corresponde a ningún ticket, ENTONCES el sistema DEBE indicar que no existe.

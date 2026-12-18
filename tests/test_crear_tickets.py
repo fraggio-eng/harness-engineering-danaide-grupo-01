@@ -146,5 +146,8 @@ def test_r4_crear_ignora_campos_de_sistema(client, db_session):
 
     guardado = db_session.scalar(select(Ticket).where(Ticket.id == data["id"]))
     assert guardado is not None
+    for campo in ("sla_primera_respuesta_vence_en", "sla_resolucion_vence_en"):
+        enviado = datetime.fromisoformat(payload[campo]).replace(tzinfo=None)
+        assert getattr(guardado, campo).replace(tzinfo=None) != enviado  # los dos en UTC
     assert guardado.sla_primera_respuesta_vence_en == guardado.fecha_creacion + timedelta(minutes=10)
     assert guardado.sla_resolucion_vence_en == guardado.fecha_creacion + timedelta(hours=48)
