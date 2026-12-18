@@ -78,7 +78,7 @@ def test_r4_crear_valido_asigna_valores_iniciales(client, db_session):
     assert len(tickets) == 1
     assert tickets[0].id == data["id"]
     assert tickets[0].sla_primera_respuesta_vence_en == tickets[0].fecha_creacion + timedelta(minutes=10)
-    assert tickets[0].sla_resolucion_vence_en is None
+    assert tickets[0].sla_resolucion_vence_en == tickets[0].fecha_creacion + timedelta(hours=48)
 
 
 def test_r3_crear_recorta_espacios_al_guardar_y_devolver(client, db_session):
@@ -147,4 +147,4 @@ def test_r4_crear_ignora_campos_de_sistema(client, db_session):
     guardado = db_session.scalar(select(Ticket).where(Ticket.id == data["id"]))
     assert guardado is not None
     assert guardado.sla_primera_respuesta_vence_en == guardado.fecha_creacion + timedelta(minutes=10)
-    assert guardado.sla_resolucion_vence_en is None
+    assert guardado.sla_resolucion_vence_en == guardado.fecha_creacion + timedelta(hours=48)

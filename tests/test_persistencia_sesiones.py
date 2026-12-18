@@ -42,4 +42,4 @@ def test_persistencia_entre_sesiones_mda1(client):
         assert ticket.estado == "Abierto"
         assert ticket.asignacion is None
         assert ticket.sla_primera_respuesta_vence_en == ticket.fecha_creacion + timedelta(minutes=10)
-        assert ticket.sla_resolucion_vence_en is None
+        assert ticket.sla_resolucion_vence_en == ticket.fecha_creacion + timedelta(hours=72)

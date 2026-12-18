@@ -56,6 +56,7 @@ def test_r3_asignar_abierto_guarda_persona_y_pasa_a_en_proceso(client, db_sessio
     antes = db_session.scalar(consulta)
     alta = {campo: getattr(antes, campo) for campo in campos_del_alta}
     primera_del_alta = antes.sla_primera_respuesta_vence_en
+    resolucion_del_alta = antes.sla_resolucion_vence_en
 
     response = client.post(
         f"/tickets/{creado['id']}/asignacion",
@@ -74,7 +75,8 @@ def test_r3_asignar_abierto_guarda_persona_y_pasa_a_en_proceso(client, db_sessio
     assert {campo: getattr(ticket, campo) for campo in campos_del_alta} == alta
     assert primera_del_alta is not None
     assert ticket.sla_primera_respuesta_vence_en == primera_del_alta
-    assert ticket.sla_resolucion_vence_en is None
+    assert resolucion_del_alta is not None
+    assert ticket.sla_resolucion_vence_en == resolucion_del_alta
 
 
 @pytest.mark.parametrize("estado", ["En proceso", "Derivado", "Bloqueado", "Cerrado"])
