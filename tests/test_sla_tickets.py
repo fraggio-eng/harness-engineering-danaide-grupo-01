@@ -94,3 +94,41 @@ def test_r5_respuesta_posterior_conserva_primera_respuesta(client, db_session):
     assert response.status_code == 201
     db_session.expire_all()
     assert como_utc(db_session.scalar(consulta).primera_respuesta_en) == primera
+
+
+CLAVES_SLA = ("sla_primera_respuesta_vence_en", "sla_resolucion_vence_en", "primera_respuesta_en")
+
+
+def fecha_de_la_api(valor):
+    return como_utc(datetime.fromisoformat(valor))
+
+
+def test_r3_consultar_devuelve_vencimientos_y_primera_respuesta(client, db_session):
+    creado = client.post("/tickets", json=payload_ticket("Alta")).json()
+    for clave in CLAVES_SLA:
+        assert clave in creado
+    assert creado["primera_respuesta_en"] is None
+
+    asignado = client.post(f"/tickets/{creado['id']}/asignacion", json={"asignacion": "Operador Ejemplo"}).json()
+    for clave in CLAVES_SLA:
+        assert clave in asignado
+    assert asignado["primera_respuesta_en"] is None
+
+    consulta = select(Ticket).where(Ticket.id == creado["id"])
+    ticket = db_session.scalar(consulta)
+    detalle = client.get(f"/tickets/{creado['id']}").json()
+    assert fecha_de_la_api(detalle["sla_primera_respuesta_vence_en"]) == como_utc(ticket.sla_primera_respuesta_vence_en)
+    assert fecha_de_la_api(detalle["sla_resolucion_vence_en"]) == como_utc(ticket.sla_resolucion_vence_en)
+    assert detalle["primera_respuesta_en"] is None
+
+    respuesta = client.post(f"/tickets/{creado['id']}/respuestas", json={"texto": "Revisamos el acceso."})
+    assert respuesta.status_code == 201
+    db_session.expire_all()
+    guardada = db_session.scalar(consulta).primera_respuesta_en
+    detalle = client.get(f"/tickets/{creado['id']}").json()
+    assert detalle["primera_respuesta_en"] is not None
+    assert fecha_de_la_api(detalle["primera_respuesta_en"]) == como_utc(guardada)
+
+    for item in client.get("/tickets").json():
+        for clave in CLAVES_SLA:
+            assert clave not in item

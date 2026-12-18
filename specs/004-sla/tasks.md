@@ -91,4 +91,8 @@ Se completa durante la implementación. Anotar acá cada test que nazca verde, c
 | T3 | Suites | Verde | ruff sin errores; aplicación 120 passed (los 12 de responder de MDA-2 en verde); total 217 passed. El UPDATE es la versión mínima, sin `IS NULL`; el control de estado de responder no cambió. |
 | T4 | `test_r5_respuesta_posterior_conserva_primera_respuesta` | Rojo (la fecha sembrada `2026-01-05 09:30 UTC` pasa a la hora de la respuesta nueva) | La versión mínima de T3 pisaba la fecha. La respuesta se guardó (`201`); falló solo el assert de la fecha. Con `AND primera_respuesta_en IS NULL`, R4 siguió en verde. |
 | T4 | Suites | Verde | ruff sin errores; aplicación 121 passed (los 12 de responder de MDA-2 en verde); total 218 passed. |
+| T5 | `test_r3_consultar_devuelve_vencimientos_y_primera_respuesta` | Rojo (`assert 'sla_primera_respuesta_vence_en' in {...}` sobre el alta) | El esquema de detalle no tenía las claves. |
+| T5 | `test_r7_consultar_existente_devuelve_detalle` (3 claves sumadas) | Rojo (`KeyError: 'sla_primera_respuesta_vence_en'`) | El rojo fue un `KeyError` al armar el valor esperado con `creado[...]`, antes de comparar el detalle: misma causa que R3 (el alta usa el mismo esquema de detalle, sin las claves). Único cambio en el test: las 3 claves. |
+| T5 | Listado y formato de fechas | — | Comparado en una copia antes y después de T5: el listado mantiene las mismas 7 claves y `fecha_creacion` y `fecha_cierre` conservan el formato (ISO sin zona en SQLite). |
+| T5 | Suites | Verde | ruff sin errores; aplicación 122 passed; total 219 passed. |
 | Pendiente | Helper de zona horaria duplicado | — | `en_utc` (`tests/test_cerrar_tickets.py`, MDA-3) y `como_utc` (`app/fechas.py`) hacen lo mismo. No se unifican en esta fase. |
