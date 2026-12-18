@@ -45,7 +45,7 @@ Además, sin prefijo `test_r<n>_`, `test_cierre_condicional_no_pisa_otro_estado`
 | Cuerpo en el cierre | Se ignora | `test_r4_cerrar_en_proceso_pasa_a_cerrado_sin_tocar_el_resto` | R4 |
 | Alta, asignación y consulta después de sumar `fecha_cierre` al detalle | Devuelven `"fecha_cierre": null`. El único test existente que compara el detalle completo, `test_r7_consultar_existente_devuelve_detalle` (MDA-1), suma esa clave y nada más | `test_r6_consultar_devuelve_fecha_cierre_o_nula` | R6 |
 | `estado=Cerrado` en el listado | Ahora puede traer resultados. El código del filtro no cambia | Cubierto por MDA-2 R11 | — |
-| Estado cambiado por otra operación entre que se pide el cierre y se escribe | La actualización condicional no cambia ninguna fila y responde `409` | `test_cierre_condicional_no_pisa_otro_estado` | R2, R3 |
+| Estado cambiado por otra operación entre que se pide el cierre y se escribe | La actualización condicional no cambia ninguna fila; el servicio relee el ticket y responde `409` | `test_cierre_condicional_no_pisa_otro_estado` cubre la condición del UPDATE en el repositorio. No se suma un test de endpoint con el estado cambiado en el medio: desde T4, el camino «0 filas → releer → `409`» lo recorre `test_r3_cerrar_rechaza_si_no_esta_en_proceso` (decisión tras la revisión) | R2, R3 |
 
 ## Riesgos y puntos detectados
 
@@ -53,6 +53,8 @@ Además, sin prefijo `test_r<n>_`, `test_cierre_condicional_no_pisa_otro_estado`
 2. **Gate de trazabilidad.** `gates/trazabilidad.py` junta los `test_rN` de todo el repo sin separar por fase. Como ya existen `test_r1_` a `test_r12_`, R1–R7 de MDA-3 figuran cubiertos aunque falten. En la verificación (T8) se controla a mano.
 3. **Esquema en Compose.** `create_all` no agrega columnas a tablas existentes. Con un volumen de PostgreSQL de MDA-2 falta `fecha_cierre`: la prueba de humo arranca con `docker compose down -v`. No se suman migraciones en esta fase.
 4. **Orden de las tareas.** El rechazo por estado (R2, R3) entra antes que el camino feliz (R4), para que esos tests nazcan en rojo.
+5. **Formato de `fecha_cierre` según la base.** SQLite no guarda la zona horaria: el valor vuelve y se devuelve sin zona. En PostgreSQL vuelve con zona. MDA-4 tiene que tenerlo en cuenta al calcular vencimientos (leer un valor sin zona como UTC).
+6. **Prueba con PostgreSQL pendiente, fuera de esta fase.** Decidido dejarla para después: probar con Docker y PostgreSQL el UPDATE condicional, la zona horaria de `fecha_cierre` y que `create_all` necesita `docker compose down -v` sobre un volumen de MDA-2.
 
 ## Validación
 
