@@ -78,3 +78,19 @@ def test_r4_primera_respuesta_guarda_fecha_y_hora(client, db_session):
     guardada = primera_respuesta_en()
     assert guardada is not None
     assert antes <= como_utc(guardada) <= despues
+
+
+def test_r5_respuesta_posterior_conserva_primera_respuesta(client, db_session):
+    creado = client.post("/tickets", json=payload_ticket("Media")).json()
+    client.post(f"/tickets/{creado['id']}/asignacion", json={"asignacion": "Operador Ejemplo"})
+    consulta = select(Ticket).where(Ticket.id == creado["id"])
+    primera = datetime(2026, 1, 5, 9, 30, tzinfo=timezone.utc)
+    ticket = db_session.scalar(consulta)
+    ticket.primera_respuesta_en = primera
+    db_session.commit()
+
+    response = client.post(f"/tickets/{creado['id']}/respuestas", json={"texto": "Reiniciamos la VPN."})
+
+    assert response.status_code == 201
+    db_session.expire_all()
+    assert como_utc(db_session.scalar(consulta).primera_respuesta_en) == primera

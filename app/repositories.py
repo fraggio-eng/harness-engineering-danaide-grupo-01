@@ -57,12 +57,14 @@ def crear_respuesta_en_bd(db: Session, ticket: Ticket, texto: str) -> Respuesta:
 
 
 def registrar_primera_respuesta_en_bd(db: Session, ticket_id: str, ahora: datetime) -> int:
-    """Guarda la fecha de la primera respuesta del ticket en un solo UPDATE, sin commit.
+    """Guarda la fecha de la primera respuesta del ticket, solo si todavía no tiene, en un solo UPDATE, sin commit.
 
     Devuelve las filas cambiadas.
     """
     resultado = db.execute(
-        update(Ticket).where(Ticket.id == ticket_id).values(primera_respuesta_en=ahora)
+        update(Ticket)
+        .where(Ticket.id == ticket_id, Ticket.primera_respuesta_en.is_(None))
+        .values(primera_respuesta_en=ahora)
     )
     return resultado.rowcount
 
