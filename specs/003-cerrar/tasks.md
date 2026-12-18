@@ -93,4 +93,13 @@ Se completa durante la implementación. Anotar acá cada test que nazca verde, c
 
 | Tarea | Test | Resultado del primer intento | Motivo |
 | :--- | :--- | :--- | :--- |
+| T1 | `test_r1_cerrar_inexistente_devuelve_404` | Rojo (`'no existe' in 'not found'`) | La ruta no existía: FastAPI devolvía su `404` genérico. |
+| T2 | `test_r2_cerrar_rechaza_si_ya_esta_cerrado` | Rojo (`200 == 409`) | El endpoint de T1 devolvía el ticket sin chequear el estado. |
+| T3 | `test_r3_cerrar_rechaza_si_no_esta_en_proceso` | Rojo (`200 == 409` en Abierto, Derivado y Bloqueado) | T2 solo rechazaba Cerrado. |
+| T4 | `test_r4_cerrar_en_proceso_pasa_a_cerrado_sin_tocar_el_resto` | Rojo (`'En proceso' == 'Cerrado'`) | El endpoint todavía no cerraba. |
+| T4 | `test_cierre_condicional_no_pisa_otro_estado` | Rojo (`1 == 0`) | Con la versión mínima de `cerrar_ticket_en_bd` (UPDATE por `id`, sin condición de estado) se pisaba a Cerrado un ticket que otra sesión había pasado a Bloqueado. Falló por la comprobación del estado, no por falta de la función. Con el UPDATE condicional, R1–R3 siguieron en verde. |
+| T5 | `test_r7_cerrar_reemplaza_cliente_por_valor_anonimo` | Rojo (cliente `ana.gomez@example.com`) | El UPDATE todavía no anonimizaba. |
 | T6 | `test_r5_cerrar_guarda_fecha_y_hora` | Rojo (`fecha_cierre` nula) | Desvío aceptado: SQLite no guarda la zona horaria (el valor vuelve sin `tzinfo`), así que el test no la comprueba. Si vuelve sin zona se lee como UTC y se compara entre el «antes» y el «después». El código fija la fecha con zona (`datetime.now(timezone.utc)`); en PostgreSQL vuelve con zona. |
+| T7 | `test_r6_consultar_devuelve_fecha_cierre_o_nula` | Rojo (el detalle no trae `fecha_cierre`) | El esquema de detalle no tenía el campo. El test no exige zona horaria (ver T6). Al sumar el campo, `test_r7_consultar_existente_devuelve_detalle` (MDA-1) sumó `"fecha_cierre": None` al detalle esperado: único cambio autorizado en tests existentes. |
+| T8 | Validación completa | Verde | Harness 97 passed; ruff sin errores; aplicación 114 passed; total 211 passed; trazabilidad y eval (3 specs en 100) en verde. Control manual: un `test_r1_` a `test_r7_` por criterio en `tests/test_cerrar_tickets.py`, más `test_cierre_condicional_no_pisa_otro_estado`; datos inventados (`@example.com`). Ningún test nació verde. |
+| T8 | Prueba de humo con Docker | No corrida | Opcional: queda a cargo de una persona del equipo con Docker andando (`docker compose down -v && docker compose up --build`, flujo del punto 3 de la validación del plan). No frena el cierre. |
