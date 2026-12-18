@@ -7,7 +7,7 @@ La fase en curso es la primera casilla sin marcar.
 - [x] 1 · [MDA-1](../README.md#historias-cargadas-en-jira) Crear y consultar tickets → [spec](001-tickets/spec.md)
 - [x] 2 · [MDA-2](../README.md#historias-cargadas-en-jira) Asignar y responder tickets → [spec](002-asignar-responder/spec.md)
 - [x] 3 · [MDA-3](../README.md#historias-cargadas-en-jira) Cerrar tickets → [spec](003-cerrar/spec.md)
-- [ ] 4 · [MDA-4](../README.md#historias-cargadas-en-jira) SLA por prioridad: vencimientos de primera respuesta y de resolución
+- [ ] 4 · [MDA-4](../README.md#historias-cargadas-en-jira) SLA por prioridad: vencimientos de primera respuesta y de resolución → [spec](004-sla/spec.md)
 - [ ] 5 · [MDA-5](../README.md#historias-cargadas-en-jira) Escalar de nivel (1, 2 y 3)
 - [ ] 6 · [MDA-6](../README.md#historias-cargadas-en-jira) SLA vencido: marcar el ticket y escalarlo
 - [ ] 7 · [MDA-7](../README.md#historias-cargadas-en-jira) Reportes para operaciones: abiertos por nivel y cumplimiento de SLA
