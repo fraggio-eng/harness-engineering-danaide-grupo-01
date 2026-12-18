@@ -78,4 +78,9 @@ Se completa durante la implementación. Anotar acá cada test que nazca verde, c
 
 | Tarea | Test | Resultado del primer intento | Motivo |
 | :--- | :--- | :--- | :--- |
+| T1 | `test_r1_crear_calcula_vencimiento_primera_respuesta` | Rojo (`ModuleNotFoundError: app.fechas`) | Previsto en la tarea. Con solo `app/fechas.py` en una copia, el rojo es `assert None is not None` sobre el vencimiento: falla por la razón de fondo. |
+| T1 | `test_r4_crear_valido_…`, `test_r4_crear_ignora_…`, `test_persistencia_entre_sesiones_mda1` (línea de primera respuesta) | Rojo (`assert None == fecha_creacion + 10 min`) | El vencimiento quedaba nulo. Comparan sin `como_utc`: las dos fechas vuelven de la base con el mismo tipo. |
+| T1 | `test_r3_asignar_…`, `test_r4_cerrar_…` (línea de primera respuesta) | Rojo (`assert None is not None`) | Nulo desde el alta. El assert «no nula y sin cambios» evita que nazca verde con `None == None`. |
+| T1 | `test_r5_modelo_ticket_sin_vencimiento_por_defecto` (renombrado) | Verde | Previsto: solo cambió el nombre. Crea el ticket directo con el modelo, sin pasar por el alta. |
+| T1 | Suites | Verde | ruff sin errores; aplicación 115 passed; total 212 passed; harness 97 passed. |
 | Pendiente | Helper de zona horaria duplicado | — | `en_utc` (`tests/test_cerrar_tickets.py`, MDA-3) y `como_utc` (`app/fechas.py`) hacen lo mismo. No se unifican en esta fase. |

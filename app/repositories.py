@@ -5,19 +5,26 @@ from sqlalchemy.orm import Session
 
 from app.models import Respuesta, Ticket
 from app.schemas import PRIORIDADES_VALIDAS, TicketCreate
+from app.sla import calcular_vencimientos
 
 CLIENTE_ANONIMO = "Cliente anónimo"
 """Valor fijo que reemplaza al cliente cuando el ticket se cierra (MDA-3 R7)."""
 
 
 def crear_ticket_en_bd(db: Session, datos: TicketCreate) -> Ticket:
-    """Persiste un nuevo ticket con valores iniciales de MDA-1 y sin vencimiento de SLA."""
+    """Persiste un nuevo ticket con valores iniciales de MDA-1 y sus vencimientos de SLA (MDA-4).
+
+    La fecha de creación y los vencimientos salen del mismo instante.
+    """
+    ahora = datetime.now(timezone.utc)
     ticket = Ticket(
         cliente=datos.cliente,
         titulo=datos.titulo,
         categoria=datos.categoria,
         prioridad=datos.prioridad,
         descripcion=datos.descripcion,
+        fecha_creacion=ahora,
+        **calcular_vencimientos(ahora, datos.prioridad),
     )
     db.add(ticket)
     db.commit()

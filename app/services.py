@@ -35,7 +35,7 @@ class FiltroInvalido(Exception):
 
 
 def registrar_ticket(db: Session, datos: TicketCreate) -> Ticket:
-    """Crea y registra un nuevo ticket en estado inicial Abierto y sin SLA."""
+    """Crea y registra un nuevo ticket en estado inicial Abierto, con sus vencimientos de SLA."""
     return crear_ticket_en_bd(db, datos)
 
 
