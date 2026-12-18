@@ -1,0 +1,81 @@
+# Tareas · MDA-4 — SLA por prioridad
+
+Plan de trabajo en TDD estricto (*test → ver fallar → código*) derivado de [plan.md](plan.md), [spec.md](spec.md) y [constitution.md](../../constitution.md).
+
+Las tareas marcadas con **[CRÍTICA]** forman parte de la ruta crítica para completar MDA-4. Una tarea por vez: el test de esa tarea se ve en rojo por la razón indicada antes de escribir el código que lo pone verde. No se adelanta código de tareas siguientes. Los tests existentes se modifican solo en la tarea y en la forma que indica la tabla de [plan.md](plan.md#tests-existentes-que-se-modifican).
+
+---
+
+## T1 [CRÍTICA] — Vencimiento de primera respuesta
+
+- **Criterios:** `R1`
+- **Dependencias:** Ninguna
+- **Ciclo TDD:**
+  1. **Test:**
+     - `test_r1_crear_calcula_vencimiento_primera_respuesta` en `tests/test_sla_tickets.py`. Crea un ticket de cada prioridad. En base, `sla_primera_respuesta_vence_en − fecha_creacion` es exactamente 10 minutos (ambas leídas con `como_utc`).
+     - Líneas de primera respuesta de `test_r4_crear_valido_asigna_valores_iniciales`, `test_r4_crear_ignora_campos_de_sistema`, `test_r3_asignar_abierto_guarda_persona_y_pasa_a_en_proceso`, `test_r4_cerrar_en_proceso_pasa_a_cerrado_sin_tocar_el_resto` y `test_persistencia_entre_sesiones_mda1`, según la tabla del plan.
+     - Renombre de `test_r5_ticket_nuevo_sin_vencimiento_sla` a `test_r5_modelo_ticket_sin_vencimiento_por_defecto`, sin tocar los asserts.
+  2. **Ver fallar:** Rojo correcto: el vencimiento de primera respuesta queda nulo (en el test nuevo, además, falta `app.fechas`). El test renombrado sigue verde.
+  3. **Código:** `app/fechas.py` con `como_utc`. `app/sla.py` con `PRIMERA_RESPUESTA` y `calcular_vencimientos` (solo primera respuesta). `crear_ticket_en_bd` toma un `ahora` único para `fecha_creacion` y el vencimiento. El default de `fecha_creacion` en el modelo se mantiene.
+
+## T2 [CRÍTICA] — Vencimiento de resolución por prioridad
+
+- **Criterios:** `R2`
+- **Dependencias:** T1
+- **Ciclo TDD:**
+  1. **Test:**
+     - `test_r2_crear_calcula_vencimiento_resolucion_por_prioridad`, parametrizado: Crítica 24 h, Alta 48 h, Media 72 h, Baja 168 h, exactos desde `fecha_creacion`.
+     - Líneas de resolución de los mismos 5 tests de T1, según la tabla del plan.
+  2. **Ver fallar:** Rojo correcto: el vencimiento de resolución queda nulo.
+  3. **Código:** `HORAS_RESOLUCION` en `app/sla.py`; `calcular_vencimientos` devuelve los dos y `crear_ticket_en_bd` guarda los dos.
+
+## T3 [CRÍTICA] — Guardar la fecha de la primera respuesta
+
+- **Criterios:** `R4`
+- **Dependencias:** T2
+- **Ciclo TDD:**
+  1. **Test:** `test_r4_primera_respuesta_guarda_fecha_y_hora`. Ticket de `ana.gomez@example.com` asignado a `Operador Ejemplo`: después de asignar, `primera_respuesta_en` es nula. Respuestas rechazadas (texto vacío, ticket Abierto, id inexistente) no dejan fecha. Toma la hora UTC antes y después de una respuesta válida: en base, `primera_respuesta_en` cae entre las dos (leída con `como_utc`).
+  2. **Ver fallar:** Rojo correcto: el modelo no tiene `primera_respuesta_en`.
+  3. **Código:** Columna `primera_respuesta_en` (nula, con zona). Función de repositorio que, en la misma transacción que la respuesta, hace un UPDATE de `primera_respuesta_en` por `id`. **Versión mínima, sin la condición `IS NULL`**, para que R5 no nazca verde. El control de estado de responder no se toca.
+
+## T4 [CRÍTICA] — Conservar la fecha de la primera respuesta
+
+- **Criterios:** `R5`
+- **Dependencias:** T3
+- **Ciclo TDD:**
+  1. **Test:** `test_r5_respuesta_posterior_conserva_primera_respuesta`. Ticket En proceso con `primera_respuesta_en` sembrada en la sesión con una fecha fija del pasado. Una respuesta nueva se guarda (`201`) y la fecha no cambia.
+  2. **Ver fallar:** Rojo correcto: la versión mínima de T3 pisa la fecha.
+  3. **Código:** Sumar `AND primera_respuesta_en IS NULL` al UPDATE. R4 sigue verde.
+
+## T5 [CRÍTICA] — Consultar vencimientos y primera respuesta
+
+- **Criterios:** `R3`
+- **Dependencias:** T4
+- **Ciclo TDD:**
+  1. **Test:** `test_r3_consultar_devuelve_vencimientos_y_primera_respuesta`. Antes de responder, `GET /tickets/{id}` trae los dos vencimientos (iguales a los de la base) y `primera_respuesta_en: null`. Después de responder, trae la fecha guardada. El alta y la asignación también traen las 3 claves. El listado no las trae.
+  2. **Ver fallar:** Rojo correcto: el detalle no trae las claves.
+  3. **Código:** Los 3 campos en `TicketDetalleResponse`, no en `TicketResumenResponse`. Único cambio en tests existentes: sumar las 3 claves al detalle esperado de `test_r7_consultar_existente_devuelve_detalle`.
+
+## T6 — Verificación de la fase
+
+- **Criterios:** `R1`–`R5`
+- **Dependencias:** T5
+- **Ciclo TDD:**
+  1. **Test:** Correr la validación completa:
+     - `python -m pytest -q evals/tests gates/tests .cursor/hooks/tests .cursor/skills/cerrar-fase/tests`
+     - `ruff check --select E,F,W --ignore E501 .`
+     - `python -m pytest -q tests` (aplicación) y `python -m pytest -q` (total)
+     - `python gates/trazabilidad.py`
+     - `python evals/eval_spec.py`
+  2. **Ver fallar:** Si algo falla, corregirlo en la tarea del criterio que corresponde. Controlar a mano que existan los 5 tests `test_r1_…` a `test_r5_…` de MDA-4 en `tests/test_sla_tickets.py` (el gate no separa por fase).
+  3. **Código:** Sin comportamiento nuevo. Invocar el subagente `revisor` sobre `git diff MDA-1-cierre-vero...HEAD` y anotar sus hallazgos acá. El humo con Docker es opcional; si no se corre, se anota. La casilla de MDA-4 en el backlog queda sin marcar.
+
+---
+
+## Registro de ejecución
+
+Se completa durante la implementación. Anotar acá cada test que nazca verde, con el motivo, y si la prueba de humo se corrió o no.
+
+| Tarea | Test | Resultado del primer intento | Motivo |
+| :--- | :--- | :--- | :--- |
+| Pendiente | Helper de zona horaria duplicado | — | `en_utc` (`tests/test_cerrar_tickets.py`, MDA-3) y `como_utc` (`app/fechas.py`) hacen lo mismo. No se unifican en esta fase. |
