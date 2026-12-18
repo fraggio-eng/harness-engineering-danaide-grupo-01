@@ -69,7 +69,7 @@ class RespuestaResponse(BaseModel):
 
 
 class TicketDetalleResponse(BaseModel):
-    """Esquema de salida al crear o consultar un ticket por ID (R3, R4, R7; MDA-2 R9; MDA-3 R6)."""
+    """Esquema de salida al crear o consultar un ticket por ID (R3, R4, R7; MDA-2 R9; MDA-3 R6; MDA-4 R3)."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -83,6 +83,9 @@ class TicketDetalleResponse(BaseModel):
     asignacion: str | None
     fecha_creacion: datetime
     fecha_cierre: datetime | None
+    sla_primera_respuesta_vence_en: datetime | None
+    sla_resolucion_vence_en: datetime | None
+    primera_respuesta_en: datetime | None
     respuestas: list[RespuestaResponse]
 
 

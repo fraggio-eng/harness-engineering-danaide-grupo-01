@@ -5,6 +5,7 @@ todo el repo y un test_r3_ acá haría figurar cubierto el R3 de MDA-2.
 Ver specs/002-asignar-responder/plan.md, punto 2.
 """
 import os
+from datetime import timedelta
 
 from sqlalchemy import select
 
@@ -40,5 +41,5 @@ def test_persistencia_entre_sesiones_mda1(client):
         assert ticket.cliente == "ana.gomez@example.com"
         assert ticket.estado == "Abierto"
         assert ticket.asignacion is None
-        assert ticket.sla_primera_respuesta_vence_en is None
-        assert ticket.sla_resolucion_vence_en is None
+        assert ticket.sla_primera_respuesta_vence_en == ticket.fecha_creacion + timedelta(minutes=10)
+        assert ticket.sla_resolucion_vence_en == ticket.fecha_creacion + timedelta(hours=72)

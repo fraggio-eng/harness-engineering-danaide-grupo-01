@@ -42,7 +42,7 @@ def test_r6_repositorio_genera_registros_distintos(tmp_path):
     engine.dispose()
 
 
-def test_r5_ticket_nuevo_sin_vencimiento_sla(tmp_path):
+def test_r5_modelo_ticket_sin_vencimiento_por_defecto(tmp_path):
     from app.db import Base, create_engine_for_url, create_session_factory
     from app.models import Ticket
 

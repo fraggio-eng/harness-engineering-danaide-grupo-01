@@ -91,6 +91,8 @@ def test_r4_cerrar_en_proceso_pasa_a_cerrado_sin_tocar_el_resto(client, db_sessi
     campos_del_alta = ("titulo", "categoria", "prioridad", "descripcion", "fecha_creacion")
     consulta = select(Ticket).where(Ticket.id == creado["id"])
     alta_en_base = {campo: getattr(db_session.scalar(consulta), campo) for campo in campos_del_alta}
+    primera_antes_del_cierre = db_session.scalar(consulta).sla_primera_respuesta_vence_en
+    resolucion_antes_del_cierre = db_session.scalar(consulta).sla_resolucion_vence_en
 
     response = client.post(f"/tickets/{creado['id']}/cierre", json={"estado": "Abierto"})
 
@@ -110,8 +112,10 @@ def test_r4_cerrar_en_proceso_pasa_a_cerrado_sin_tocar_el_resto(client, db_sessi
     assert ticket.asignacion == "Operador Ejemplo"
     assert {campo: getattr(ticket, campo) for campo in campos_del_alta} == alta_en_base
     assert alta_en_base["titulo"] == PAYLOAD_TICKET["titulo"]
-    assert ticket.sla_primera_respuesta_vence_en is None
-    assert ticket.sla_resolucion_vence_en is None
+    assert primera_antes_del_cierre is not None
+    assert ticket.sla_primera_respuesta_vence_en == primera_antes_del_cierre
+    assert resolucion_antes_del_cierre is not None
+    assert ticket.sla_resolucion_vence_en == resolucion_antes_del_cierre
 
 
 def test_r7_cerrar_reemplaza_cliente_por_valor_anonimo(client, db_session):
