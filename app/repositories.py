@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from sqlalchemy import case, select, update
 from sqlalchemy.orm import Session
 
@@ -47,14 +49,18 @@ def crear_respuesta_en_bd(db: Session, ticket: Ticket, texto: str) -> Respuesta:
 
 
 def cerrar_ticket_en_bd(db: Session, ticket_id: str) -> int:
-    """Pasa el ticket a Cerrado y anonimiza el cliente, solo si sigue En proceso, en un solo UPDATE.
+    """Pasa el ticket a Cerrado, guarda la fecha de cierre y anonimiza el cliente, solo si sigue En proceso, en un solo UPDATE.
 
     Devuelve las filas cambiadas.
     """
     resultado = db.execute(
         update(Ticket)
         .where(Ticket.id == ticket_id, Ticket.estado == "En proceso")
-        .values(estado="Cerrado", cliente=CLIENTE_ANONIMO)
+        .values(
+            estado="Cerrado",
+            cliente=CLIENTE_ANONIMO,
+            fecha_cierre=datetime.now(timezone.utc),
+        )
     )
     db.commit()
     return resultado.rowcount

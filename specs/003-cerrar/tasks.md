@@ -58,7 +58,7 @@ Las tareas marcadas con **[CRÍTICA]** forman parte de la ruta crítica para com
 - **Criterios:** `R5`
 - **Dependencias:** T5
 - **Ciclo TDD:**
-  1. **Test:** `test_r5_cerrar_guarda_fecha_y_hora`. Toma la hora UTC antes y después del cierre. En base, `fecha_cierre` no es nula, tiene zona horaria y cae entre las dos.
+  1. **Test:** `test_r5_cerrar_guarda_fecha_y_hora`. Toma la hora UTC antes y después del cierre. En base, `fecha_cierre` no es nula y cae entre las dos. SQLite no guarda la zona horaria: si el valor vuelve sin zona, se lee como UTC. El código la fija con zona (UTC).
   2. **Ver fallar:** Rojo correcto: `fecha_cierre` queda nula.
   3. **Código:** La actualización condicional fija `fecha_cierre = datetime.now(timezone.utc)`.
 
@@ -93,3 +93,4 @@ Se completa durante la implementación. Anotar acá cada test que nazca verde, c
 
 | Tarea | Test | Resultado del primer intento | Motivo |
 | :--- | :--- | :--- | :--- |
+| T6 | `test_r5_cerrar_guarda_fecha_y_hora` | Rojo (`fecha_cierre` nula) | Desvío aceptado: SQLite no guarda la zona horaria (el valor vuelve sin `tzinfo`), así que el test no la comprueba. Si vuelve sin zona se lee como UTC y se compara entre el «antes» y el «después». El código fija la fecha con zona (`datetime.now(timezone.utc)`); en PostgreSQL vuelve con zona. |

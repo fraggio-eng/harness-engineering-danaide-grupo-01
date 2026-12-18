@@ -112,3 +112,22 @@ def test_r7_cerrar_reemplaza_cliente_por_valor_anonimo(client, db_session):
     listado = client.get("/tickets", params={"cliente": "ana.gomez@example.com"})
     assert listado.status_code == 200
     assert listado.json() == []
+
+
+def test_r5_cerrar_guarda_fecha_y_hora(client, db_session):
+    creado = client.post("/tickets", json=PAYLOAD_TICKET).json()
+    client.post(f"/tickets/{creado['id']}/asignacion", json={"asignacion": "Operador Ejemplo"})
+
+    antes = datetime.now(timezone.utc)
+    response = client.post(f"/tickets/{creado['id']}/cierre")
+    despues = datetime.now(timezone.utc)
+
+    assert response.status_code == 200
+    db_session.expire_all()
+    ticket = db_session.scalar(select(Ticket).where(Ticket.id == creado["id"]))
+    assert ticket.fecha_cierre is not None
+    # SQLite no guarda la zona horaria: el valor vuelve sin tzinfo y se lee como UTC.
+    cierre = ticket.fecha_cierre
+    if cierre.tzinfo is None:
+        cierre = cierre.replace(tzinfo=timezone.utc)
+    assert antes <= cierre <= despues

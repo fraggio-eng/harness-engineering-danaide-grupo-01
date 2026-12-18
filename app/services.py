@@ -65,7 +65,7 @@ def responder_ticket(db: Session, ticket_id: str, datos: RespuestaCreate) -> Res
 
 
 def cerrar_ticket(db: Session, ticket_id: str) -> Ticket | None:
-    """Pasa el ticket a Cerrado y anonimiza el cliente con una actualización condicional, solo si sigue En proceso.
+    """Pasa el ticket a Cerrado, guarda la fecha de cierre y anonimiza el cliente con una actualización condicional, solo si sigue En proceso.
 
     Devuelve None si no existe y levanta EstadoNoPermiteCerrar si existe en otro estado.
     """
