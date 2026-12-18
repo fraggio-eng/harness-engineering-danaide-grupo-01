@@ -1,0 +1,134 @@
+# Tareas · MDA-5 — Escalar de nivel (1, 2 y 3)
+
+Plan de trabajo en TDD estricto (*test → ver fallar → código*) derivado de [plan.md](plan.md), [spec.md](spec.md) y [constitution.md](../../constitution.md).
+
+Las tareas marcadas con **[CRÍTICA]** forman parte de la ruta crítica para completar MDA-5. Una tarea por vez: el test de esa tarea se ve en rojo por la razón indicada antes de escribir el código que lo pone verde. No se adelanta código de tareas siguientes. Los tests existentes se modifican solo en la tarea y en la forma que indica la tabla de [plan.md](plan.md#tests-existentes-que-se-modifican).
+
+---
+
+## T1 [CRÍTICA] — Nivel 1 al crear
+
+- **Criterios:** `R1`
+- **Dependencias:** Ninguna
+- **Ciclo TDD:**
+  1. **Test:** `test_r1_crear_asigna_nivel_1` en `tests/test_escalar_tickets.py`. Crea un ticket de cada prioridad por la API; en base, `nivel` es 1.
+  2. **Ver fallar:** Rojo correcto: el modelo no tiene `nivel`.
+  3. **Código:** Columna `nivel` (entero, no nula, default 1).
+
+## T2 [CRÍTICA] — Escalar un ticket que no existe
+
+- **Criterios:** `R2`
+- **Dependencias:** T1
+- **Ciclo TDD:**
+  1. **Test:** `test_r2_escalar_inexistente_devuelve_404`. `POST /tickets/{id}/escalamiento` para un UUID desconocido y para `no-existe-123`. Espera `404`, detalle con «no existe» y ningún ticket nuevo.
+  2. **Ver fallar:** Rojo correcto: no existe la ruta (`404` genérico o `405`, sin el detalle de negocio).
+  3. **Código:** Endpoint que busca el ticket y responde `404` con «El ticket consultado no existe.». Si existe, devuelve el detalle sin cambios (lo mínimo para esta tarea).
+
+## T3 [CRÍTICA] — Rechazar si no está En proceso
+
+- **Criterios:** `R3`
+- **Dependencias:** T2
+- **Ciclo TDD:**
+  1. **Test:** `test_r3_escalar_rechaza_si_no_esta_en_proceso`. Parametrizado: Abierto (por la API), Derivado, Bloqueado y Cerrado (sembrados). Espera `409` con «En proceso» y «escalar» en el detalle; estado, nivel y asignación quedan igual.
+  2. **Ver fallar:** Rojo correcto: responde `200`.
+  3. **Código:** Si el estado no es En proceso, `409` sin escribir.
+
+## T4 [CRÍTICA] — Rechazar en nivel 3
+
+- **Criterios:** `R4`
+- **Dependencias:** T3
+- **Ciclo TDD:**
+  1. **Test:** `test_r4_escalar_rechaza_en_nivel_3`. Ticket En proceso, asignado a `Operador Ejemplo`, con `nivel` sembrado en 3. Espera `409` con «nivel 3» en el detalle; sigue En proceso, en nivel 3 y con la misma asignación.
+  2. **Ver fallar:** Rojo correcto: responde `200`.
+  3. **Código:** Si el nivel es 3, `409` sin escribir.
+
+## T5 [CRÍTICA] — Subir un nivel, con actualización condicional
+
+- **Criterios:** `R5`
+- **Dependencias:** T4
+- **Ciclo TDD:**
+  1. **Test:**
+     - `test_r5_escalar_sube_un_nivel`. Ticket En proceso en nivel 1: escalar da `200` y nivel 2 (en la respuesta y en base). Se siembra En proceso de nuevo y escalar da nivel 3. Un cuerpo extra se ignora.
+     - `test_escalamiento_condicional_no_pisa_otro_estado` en `tests/test_repository_tickets.py` (sin prefijo `test_r<n>_`). Ticket En proceso; otra sesión lo pasa a Bloqueado antes de escalar. La función de repositorio devuelve 0 filas y el ticket sigue Bloqueado y en nivel 1.
+  2. **Ver fallar:** Antes de verlo fallar se escribe una versión mínima de `escalar_ticket_en_bd(db, ticket_id) -> int` que sube el nivel por `id`, sin condición de estado ni de nivel. Rojo correcto del test de repositorio: devuelve 1 y el nivel sube en un ticket Bloqueado. El test de R5 da rojo porque el endpoint todavía no escala.
+  3. **Código:** Sumar `AND estado = 'En proceso' AND nivel < 3`. El endpoint usa esa función en lugar de los chequeos de T3 y T4: con 1 fila, commit y detalle; con 0, relee y responde `404`, `409` de estado o `409` de nivel.
+
+## T6 [CRÍTICA] — Pasar a Derivado sin asignación ni otros cambios
+
+- **Criterios:** `R6`
+- **Dependencias:** T5
+- **Ciclo TDD:**
+  1. **Test:** `test_r6_escalar_pasa_a_derivado_sin_asignacion_ni_otros_cambios`. Ticket de `ana.gomez@example.com` asignado a `Operador Ejemplo`, con dos respuestas. Al escalar: estado Derivado, asignación nula, respuestas en orden, y vencimientos, `primera_respuesta_en` y datos del alta iguales (en la respuesta y en base).
+  2. **Ver fallar:** Rojo correcto: el estado sigue En proceso y la asignación sigue `Operador Ejemplo`.
+  3. **Código:** El UPDATE condicional de T5 suma `estado = 'Derivado'` y `asignacion = NULL`.
+
+## T7 [CRÍTICA] — Asignar un ticket Derivado, con actualización condicional
+
+- **Criterios:** `R7`
+- **Dependencias:** T6
+- **Ciclo TDD:**
+  1. **Test:**
+     - `test_r7_asignar_derivado_pasa_a_en_proceso_sin_cambiar_nivel`. Ticket escalado a nivel 2 (Derivado). Asignar `"  Operador Ejemplo  "` da `200`, asignación `Operador Ejemplo`, estado En proceso y nivel 2.
+     - `test_asignacion_condicional_no_pisa_otro_estado` en `tests/test_repository_tickets.py` (sin prefijo). Ticket Abierto; otra sesión lo pasa a Bloqueado antes de asignar. La función de repositorio devuelve 0 filas y el ticket sigue Bloqueado y sin asignación.
+     - En `test_r2_asignar_rechaza_si_no_esta_abierto` se saca `"Derivado"` del parametrize (tabla del plan).
+  2. **Ver fallar:** Antes de verlo fallar se escribe una versión mínima de la asignación condicional en el repositorio, sin condición de estado. Rojo correcto del test de repositorio: devuelve 1 y asigna un ticket Bloqueado. El test de R7 da rojo porque el servicio todavía rechaza Derivado (`409`).
+  3. **Código:** Sumar `AND estado IN ('Abierto', 'Derivado')`. El servicio de asignar usa esa función en lugar de leer y chequear: con 1 fila, commit y detalle; con 0, relee y responde `404` o `409`. Mensaje del `409`: «Solo se puede asignar un ticket en estado Abierto o Derivado.».
+
+## T8 [CRÍTICA] — Consultar el nivel
+
+- **Criterios:** `R8`
+- **Dependencias:** T7
+- **Ciclo TDD:**
+  1. **Test:** `test_r8_consultar_devuelve_nivel`. `GET /tickets/{id}` trae `nivel: 1`; tras asignar y escalar, `nivel: 2`. El alta, la asignación y el escalamiento también devuelven `nivel`. Se suma `"nivel": 1` a `test_r7_consultar_existente_devuelve_detalle` (tabla del plan).
+  2. **Ver fallar:** Rojo correcto: el detalle no trae `nivel`.
+  3. **Código:** `nivel: int` en `TicketDetalleResponse`.
+
+## T9 [CRÍTICA] — Nivel en el listado
+
+- **Criterios:** `R9`
+- **Dependencias:** T8
+- **Ciclo TDD:**
+  1. **Test:** `test_r9_listar_devuelve_nivel`. Tickets en nivel 1 y 2: cada ítem trae su nivel y el orden de MDA-1 se mantiene. Se suma `"nivel": 1` a `test_r9_listar_incluye_campos_requeridos` y a `test_r10_listar_sin_filtros_conserva_orden_mda1` (tabla del plan).
+  2. **Ver fallar:** Rojo correcto: los ítems no traen `nivel`.
+  3. **Código:** `nivel: int` en `TicketResumenResponse`.
+
+## T10 [CRÍTICA] — Filtrar el listado por nivel
+
+- **Criterios:** `R10`
+- **Dependencias:** T9
+- **Ciclo TDD:**
+  1. **Test:** `test_r10_listar_filtra_por_nivel`. Parametrizado: `nivel=2` solo, combinado con estado, prioridad y cliente, con espacios (`"  2  "`), y `nivel=3` sin tickets (`[]`). El orden de MDA-1 se mantiene entre los que coinciden.
+  2. **Ver fallar:** Rojo correcto: el filtro se ignora y vuelven todos los tickets.
+  3. **Código:** Parámetro `nivel` (texto) en `GET /tickets`, recortado en el servicio y aplicado en el repositorio como entero.
+
+## T11 [CRÍTICA] — Rechazar un nivel fuera de rango
+
+- **Criterios:** `R11`
+- **Dependencias:** T10
+- **Ciclo TDD:**
+  1. **Test:** `test_r11_listar_rechaza_nivel_fuera_de_rango`. Parametrizado: `0`, `4`, `abc`, `1.5` y `"   "`. Espera `422`.
+  2. **Ver fallar:** Rojo correcto: responde `200` (o un error de conversión, a confirmar en la copia).
+  3. **Código:** Validación en el servicio: solo `1`, `2` o `3`; si no, `FiltroInvalido`.
+
+## T12 — Verificación de la fase
+
+- **Criterios:** `R1`–`R11`
+- **Dependencias:** T11
+- **Ciclo TDD:**
+  1. **Test:** Correr la validación completa:
+     - `python -m pytest -q evals/tests gates/tests .cursor/hooks/tests .cursor/skills/cerrar-fase/tests`
+     - `ruff check --select E,F,W --ignore E501 .`
+     - `python -m pytest -q tests` (aplicación) y `python -m pytest -q` (total)
+     - `python gates/trazabilidad.py`
+     - `python evals/eval_spec.py`
+  2. **Ver fallar:** Si algo falla, corregirlo en la tarea del criterio que corresponde. Controlar a mano que existan los 11 tests `test_r1_…` a `test_r11_…` de MDA-5 en `tests/test_escalar_tickets.py` y que los tests existentes modificados sean solo los 4 de la tabla del plan.
+  3. **Código:** Sin comportamiento nuevo. Invocar el subagente `revisor` sobre `git diff MDA-1-cierre-vero...HEAD` y anotar sus hallazgos acá. El humo con Docker es opcional; si no se corre, se anota. La casilla de MDA-5 en el backlog queda sin marcar.
+
+---
+
+## Registro de ejecución
+
+Se completa durante la implementación. Anotar acá cada test que nazca verde, con el motivo, y si la prueba de humo se corrió o no.
+
+| Tarea | Test | Resultado del primer intento | Motivo |
+| :--- | :--- | :--- | :--- |
