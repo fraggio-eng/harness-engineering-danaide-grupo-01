@@ -59,6 +59,11 @@ def responder_ticket(db: Session, ticket_id: str, datos: RespuestaCreate) -> Res
     return crear_respuesta_en_bd(db, ticket, datos.texto)
 
 
+def cerrar_ticket(db: Session, ticket_id: str) -> Ticket | None:
+    """Busca el ticket a cerrar. Devuelve None si no existe. Todavía no cambia el estado."""
+    return obtener_ticket_por_id_en_bd(db, ticket_id)
+
+
 def listar_tickets(
     db: Session,
     estado: str | None = None,
