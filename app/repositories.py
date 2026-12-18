@@ -4,6 +4,9 @@ from sqlalchemy.orm import Session
 from app.models import Respuesta, Ticket
 from app.schemas import PRIORIDADES_VALIDAS, TicketCreate
 
+CLIENTE_ANONIMO = "Cliente anónimo"
+"""Valor fijo que reemplaza al cliente cuando el ticket se cierra (MDA-3 R7)."""
+
 
 def crear_ticket_en_bd(db: Session, datos: TicketCreate) -> Ticket:
     """Persiste un nuevo ticket con valores iniciales de MDA-1 y sin vencimiento de SLA."""
@@ -44,11 +47,14 @@ def crear_respuesta_en_bd(db: Session, ticket: Ticket, texto: str) -> Respuesta:
 
 
 def cerrar_ticket_en_bd(db: Session, ticket_id: str) -> int:
-    """Pasa el ticket a Cerrado solo si sigue En proceso, en un solo UPDATE. Devuelve las filas cambiadas."""
+    """Pasa el ticket a Cerrado y anonimiza el cliente, solo si sigue En proceso, en un solo UPDATE.
+
+    Devuelve las filas cambiadas.
+    """
     resultado = db.execute(
         update(Ticket)
         .where(Ticket.id == ticket_id, Ticket.estado == "En proceso")
-        .values(estado="Cerrado")
+        .values(estado="Cerrado", cliente=CLIENTE_ANONIMO)
     )
     db.commit()
     return resultado.rowcount

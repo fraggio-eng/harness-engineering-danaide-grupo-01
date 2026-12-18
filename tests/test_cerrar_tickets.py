@@ -92,3 +92,23 @@ def test_r4_cerrar_en_proceso_pasa_a_cerrado_sin_tocar_el_resto(client, db_sessi
     assert ticket.asignacion == "Operador Ejemplo"
     assert ticket.sla_primera_respuesta_vence_en is None
     assert ticket.sla_resolucion_vence_en is None
+
+
+def test_r7_cerrar_reemplaza_cliente_por_valor_anonimo(client, db_session):
+    ids = []
+    for cliente in ("ana.gomez@example.com", "luis.perez@example.com"):
+        creado = client.post("/tickets", json={**PAYLOAD_TICKET, "cliente": cliente}).json()
+        client.post(f"/tickets/{creado['id']}/asignacion", json={"asignacion": "Operador Ejemplo"})
+        ids.append(creado["id"])
+
+    for ticket_id in ids:
+        response = client.post(f"/tickets/{ticket_id}/cierre")
+        assert response.status_code == 200
+        assert response.json()["cliente"] == "Cliente anónimo"
+
+    db_session.expire_all()
+    clientes = db_session.scalars(select(Ticket.cliente).where(Ticket.id.in_(ids))).all()
+    assert clientes == ["Cliente anónimo", "Cliente anónimo"]
+    listado = client.get("/tickets", params={"cliente": "ana.gomez@example.com"})
+    assert listado.status_code == 200
+    assert listado.json() == []
