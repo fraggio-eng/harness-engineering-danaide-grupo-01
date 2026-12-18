@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from app.models import Respuesta, Ticket
 from app.repositories import (
     asignar_ticket_en_bd,
+    cerrar_ticket_en_bd,
     crear_respuesta_en_bd,
     crear_ticket_en_bd,
     listar_tickets_ordenados_en_bd,
@@ -23,6 +24,10 @@ class EstadoNoPermiteAsignar(Exception):
 
 class EstadoNoPermiteResponder(Exception):
     """El ticket existe, pero su estado no permite responderlo."""
+
+
+class EstadoNoPermiteCerrar(Exception):
+    """El ticket existe, pero su estado no permite cerrarlo."""
 
 
 class FiltroInvalido(Exception):
@@ -57,6 +62,20 @@ def responder_ticket(db: Session, ticket_id: str, datos: RespuestaCreate) -> Res
     if ticket.estado != "En proceso":
         raise EstadoNoPermiteResponder
     return crear_respuesta_en_bd(db, ticket, datos.texto)
+
+
+def cerrar_ticket(db: Session, ticket_id: str) -> Ticket | None:
+    """Pasa el ticket a Cerrado, guarda la fecha de cierre y anonimiza el cliente con una actualización condicional, solo si sigue En proceso.
+
+    Devuelve None si no existe y levanta EstadoNoPermiteCerrar si existe en otro estado.
+    """
+    if cerrar_ticket_en_bd(db, ticket_id) == 0:
+        if obtener_ticket_por_id_en_bd(db, ticket_id) is None:
+            return None
+        raise EstadoNoPermiteCerrar
+    ticket = obtener_ticket_por_id_en_bd(db, ticket_id)
+    db.refresh(ticket)
+    return ticket
 
 
 def listar_tickets(

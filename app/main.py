@@ -7,9 +7,11 @@ from app.db import get_db, init_db
 from app.schemas import RespuestaCreate, RespuestaResponse, TicketAsignacion, TicketCreate, TicketDetalleResponse, TicketResumenResponse
 from app.services import (
     EstadoNoPermiteAsignar,
+    EstadoNoPermiteCerrar,
     EstadoNoPermiteResponder,
     FiltroInvalido,
     asignar_ticket,
+    cerrar_ticket,
     consultar_ticket,
     listar_tickets,
     registrar_ticket,
@@ -115,3 +117,23 @@ def registrar_respuesta_en_ticket(
             detail="El ticket consultado no existe.",
         )
     return respuesta
+
+
+@app.post(
+    "/tickets/{ticket_id}/cierre",
+    response_model=TicketDetalleResponse,
+)
+def cerrar_ticket_por_id(ticket_id: str, db: Session = Depends(get_db)):
+    try:
+        ticket = cerrar_ticket(db, ticket_id)
+    except EstadoNoPermiteCerrar:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Solo se puede cerrar un ticket en estado En proceso.",
+        )
+    if ticket is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="El ticket consultado no existe.",
+        )
+    return ticket
