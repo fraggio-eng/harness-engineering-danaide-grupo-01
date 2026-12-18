@@ -1,4 +1,4 @@
-from sqlalchemy import case, select
+from sqlalchemy import case, select, update
 from sqlalchemy.orm import Session
 
 from app.models import Respuesta, Ticket
@@ -41,6 +41,17 @@ def crear_respuesta_en_bd(db: Session, ticket: Ticket, texto: str) -> Respuesta:
     db.commit()
     db.refresh(respuesta)
     return respuesta
+
+
+def cerrar_ticket_en_bd(db: Session, ticket_id: str) -> int:
+    """Pasa el ticket a Cerrado solo si sigue En proceso, en un solo UPDATE. Devuelve las filas cambiadas."""
+    resultado = db.execute(
+        update(Ticket)
+        .where(Ticket.id == ticket_id, Ticket.estado == "En proceso")
+        .values(estado="Cerrado")
+    )
+    db.commit()
+    return resultado.rowcount
 
 
 def listar_tickets_ordenados_en_bd(

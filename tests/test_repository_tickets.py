@@ -85,3 +85,42 @@ def test_get_db_entrega_y_cierra_sesion(tmp_path, monkeypatch):
     assert isinstance(session, Session)
     gen.close()
     db.reset_db_cache()
+
+
+def test_cierre_condicional_no_pisa_otro_estado(tmp_path):
+    from sqlalchemy import select
+    from app.db import Base, create_engine_for_url, create_session_factory
+    from app.models import Ticket
+    from app.repositories import cerrar_ticket_en_bd
+
+    db_url = f"sqlite:///{tmp_path / 'test_cierre.db'}"
+    engine = create_engine_for_url(db_url)
+    Base.metadata.create_all(bind=engine)
+    SessionLocal = create_session_factory(engine)
+
+    with SessionLocal() as sesion_cierre:
+        ticket = Ticket(
+            cliente="ana.gomez@example.com",
+            titulo="Sin acceso a la VPN",
+            categoria="Redes",
+            prioridad="Media",
+            descripcion="La conexión se corta al iniciar sesión.",
+            estado="En proceso",
+            asignacion="Operador Ejemplo",
+        )
+        sesion_cierre.add(ticket)
+        sesion_cierre.commit()
+        ticket_id = ticket.id
+
+        with SessionLocal() as otra_sesion:
+            otro = otra_sesion.scalar(select(Ticket).where(Ticket.id == ticket_id))
+            otro.estado = "Bloqueado"
+            otra_sesion.commit()
+
+        filas = cerrar_ticket_en_bd(sesion_cierre, ticket_id)
+
+        assert filas == 0
+
+    with SessionLocal() as lectura:
+        assert lectura.scalar(select(Ticket.estado).where(Ticket.id == ticket_id)) == "Bloqueado"
+    engine.dispose()

@@ -66,3 +66,29 @@ def test_r3_cerrar_rechaza_si_no_esta_en_proceso(client, db_session, estado):
     assert ticket.estado == estado
     assert ticket.cliente == "ana.gomez@example.com"
     assert ticket.fecha_cierre is None
+
+
+def test_r4_cerrar_en_proceso_pasa_a_cerrado_sin_tocar_el_resto(client, db_session):
+    creado = client.post("/tickets", json=PAYLOAD_TICKET).json()
+    client.post(f"/tickets/{creado['id']}/asignacion", json={"asignacion": "Operador Ejemplo"})
+    client.post(f"/tickets/{creado['id']}/respuestas", json={"texto": "Revisamos el acceso."})
+    client.post(f"/tickets/{creado['id']}/respuestas", json={"texto": "Reiniciamos la VPN."})
+
+    response = client.post(f"/tickets/{creado['id']}/cierre", json={"estado": "Abierto"})
+
+    assert response.status_code == 200
+    cerrado = response.json()
+    assert cerrado["estado"] == "Cerrado"
+    assert cerrado["asignacion"] == "Operador Ejemplo"
+    assert cerrado["respuestas"] == [
+        {"texto": "Revisamos el acceso."},
+        {"texto": "Reiniciamos la VPN."},
+    ]
+    for campo in ("id", "titulo", "categoria", "prioridad", "descripcion", "fecha_creacion"):
+        assert cerrado[campo] == creado[campo]
+    db_session.expire_all()
+    ticket = db_session.scalar(select(Ticket).where(Ticket.id == creado["id"]))
+    assert ticket.estado == "Cerrado"
+    assert ticket.asignacion == "Operador Ejemplo"
+    assert ticket.sla_primera_respuesta_vence_en is None
+    assert ticket.sla_resolucion_vence_en is None
