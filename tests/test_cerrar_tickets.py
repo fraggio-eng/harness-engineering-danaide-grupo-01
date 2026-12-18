@@ -131,3 +131,30 @@ def test_r5_cerrar_guarda_fecha_y_hora(client, db_session):
     if cierre.tzinfo is None:
         cierre = cierre.replace(tzinfo=timezone.utc)
     assert antes <= cierre <= despues
+
+
+def test_r6_consultar_devuelve_fecha_cierre_o_nula(client):
+    alta = client.post("/tickets", json=PAYLOAD_TICKET)
+    abierto = alta.json()
+    assert "fecha_cierre" in abierto
+    assert abierto["fecha_cierre"] is None
+
+    en_proceso = client.post("/tickets", json=PAYLOAD_TICKET).json()
+    asignado = client.post(
+        f"/tickets/{en_proceso['id']}/asignacion", json={"asignacion": "Operador Ejemplo"}
+    ).json()
+    assert asignado["fecha_cierre"] is None
+
+    cerrado = client.post("/tickets", json=PAYLOAD_TICKET).json()
+    client.post(f"/tickets/{cerrado['id']}/asignacion", json={"asignacion": "Operador Ejemplo"})
+    client.post(f"/tickets/{cerrado['id']}/cierre")
+
+    assert client.get(f"/tickets/{abierto['id']}").json()["fecha_cierre"] is None
+    assert client.get(f"/tickets/{en_proceso['id']}").json()["fecha_cierre"] is None
+    fecha_cierre = client.get(f"/tickets/{cerrado['id']}").json()["fecha_cierre"]
+    assert fecha_cierre is not None
+    # Sin exigir zona horaria: SQLite no la guarda (ver Registro de ejecución, T6).
+    assert datetime.fromisoformat(fecha_cierre)
+
+    for item in client.get("/tickets").json():
+        assert "fecha_cierre" not in item

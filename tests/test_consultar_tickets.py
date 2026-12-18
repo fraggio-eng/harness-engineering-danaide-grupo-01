@@ -24,6 +24,7 @@ def test_r7_consultar_existente_devuelve_detalle(client):
         "categoria": PAYLOAD_CONSULTA["categoria"],
         "descripcion": PAYLOAD_CONSULTA["descripcion"],
         "fecha_creacion": creado["fecha_creacion"],
+        "fecha_cierre": None,
         "prioridad": PAYLOAD_CONSULTA["prioridad"],
         "asignacion": None,
         "estado": "Abierto",
