@@ -68,7 +68,7 @@ def cerrar_ticket(db: Session, ticket_id: str) -> Ticket | None:
     ticket = obtener_ticket_por_id_en_bd(db, ticket_id)
     if ticket is None:
         return None
-    if ticket.estado == "Cerrado":
+    if ticket.estado != "En proceso":
         raise EstadoNoPermiteCerrar
     return ticket
 

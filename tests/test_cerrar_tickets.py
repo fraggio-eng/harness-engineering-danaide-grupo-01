@@ -45,3 +45,24 @@ def test_r2_cerrar_rechaza_si_ya_esta_cerrado(client, db_session):
     db_session.expire_all()
     ticket = db_session.scalar(consulta)
     assert (ticket.estado, ticket.cliente, ticket.fecha_cierre) == antes
+
+
+@pytest.mark.parametrize("estado", ["Abierto", "Derivado", "Bloqueado"])
+def test_r3_cerrar_rechaza_si_no_esta_en_proceso(client, db_session, estado):
+    creado = client.post("/tickets", json=PAYLOAD_TICKET).json()
+    consulta = select(Ticket).where(Ticket.id == creado["id"])
+    if estado != "Abierto":
+        ticket = db_session.scalar(consulta)
+        ticket.estado = estado
+        db_session.commit()
+
+    response = client.post(f"/tickets/{creado['id']}/cierre")
+
+    assert response.status_code == 409
+    detalle = response.json()["detail"].lower()
+    assert "en proceso" in detalle and "cerrar" in detalle
+    db_session.expire_all()
+    ticket = db_session.scalar(consulta)
+    assert ticket.estado == estado
+    assert ticket.cliente == "ana.gomez@example.com"
+    assert ticket.fecha_cierre is None
