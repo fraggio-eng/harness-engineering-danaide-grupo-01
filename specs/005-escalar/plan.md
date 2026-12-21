@@ -34,15 +34,15 @@ Un test por criterio, en `tests/test_escalar_tickets.py`. Los casos borde viajan
 | R2 | `test_r2_escalar_inexistente_devuelve_404` | Id desconocido y `no-existe-123`. No aparece un ticket nuevo |
 | R3 | `test_r3_escalar_rechaza_si_no_esta_en_proceso` | Abierto (por la API), Derivado, Bloqueado y Cerrado (sembrados). `409`; estado, nivel y asignación quedan igual |
 | R4 | `test_r4_escalar_rechaza_en_nivel_3` | Ticket En proceso sembrado en nivel 3, asignado a `Operador Ejemplo`. `409`; sigue En proceso, en nivel 3 y con la misma asignación |
-| R5 | `test_r5_escalar_sube_un_nivel` | 1 → 2 y, tras sembrarlo En proceso de nuevo, 2 → 3. En la respuesta y en base. Se siembra en lugar de asignar porque asignar un Derivado entra recién en T7 |
+| R5 | `test_r5_escalar_sube_un_nivel` | 1 → 2 y, tras sembrarlo En proceso de nuevo, 2 → 3. El nivel se controla solo en la base: el detalle no trae `nivel` hasta T8. Se siembra en lugar de asignar porque asignar un Derivado entra recién en T7 |
 | R6 | `test_r6_escalar_pasa_a_derivado_sin_asignacion_ni_otros_cambios` | Ticket con dos respuestas y `primera_respuesta_en`. Queda Derivado, sin asignación, con las respuestas en orden y los vencimientos, `primera_respuesta_en` y el alta iguales |
-| R7 | `test_r7_asignar_derivado_pasa_a_en_proceso_sin_cambiar_nivel` | `"  Operador Ejemplo  "` se guarda recortado; estado En proceso y nivel 2 sin cambios |
+| R7 | `test_r7_asignar_derivado_pasa_a_en_proceso_sin_cambiar_nivel` | `"  Operador Ejemplo  "` se guarda recortado; estado En proceso. El nivel 2 sin cambios se controla solo en la base (el detalle no trae `nivel` hasta T8) |
 | R8 | `test_r8_consultar_devuelve_nivel` | Detalle en nivel 1 y, tras escalar, en nivel 2. El alta, la asignación y el escalamiento también devuelven `nivel` |
 | R9 | `test_r9_listar_devuelve_nivel` | Tickets en nivel 1 y 2: cada ítem trae su nivel; el orden de MDA-1 se mantiene |
 | R10 | `test_r10_listar_filtra_por_nivel` | `nivel=2` solo, combinado con estado/prioridad/cliente, con espacios (`"  2  "`), y un nivel sin tickets (`[]`) |
 | R11 | `test_r11_listar_rechaza_nivel_fuera_de_rango` | `0`, `4`, `abc`, `1.5` y `"   "`: `422` |
 
-Además, sin prefijo `test_r<n>_`, en `tests/test_repository_tickets.py`: `test_escalamiento_condicional_no_pisa_otro_estado` (T5) y `test_asignacion_condicional_no_pisa_otro_estado` (T7).
+Además, sin prefijo `test_r<n>_`, en `tests/test_repository_tickets.py`: `test_escalamiento_condicional_no_pisa_otro_estado` (T5) y `test_asignacion_condicional_no_pisa_otro_estado` (T7). En T7 no se crea una función nueva: `asignar_ticket_en_bd` cambia de firma a `(db, ticket_id, asignacion) -> int` y el servicio `asignar_ticket` se adapta.
 
 ## Tests existentes que se modifican
 
@@ -71,7 +71,8 @@ Cada ajuste va en la misma tarea que el código que lo rompe.
 3. **Gate de trazabilidad.** Junta los `test_rN` de todo el repo: R1–R11 de MDA-5 figuran cubiertos aunque falten. En la verificación (T12) se controla a mano.
 4. **Esquema en Compose.** `create_all` no agrega `nivel`: el humo arranca con `docker compose down -v`.
 5. **Prueba con PostgreSQL pendiente** (primera tarea de MDA-8): UPDATE condicional de escalar y asignar.
-6. **Orden de las tareas.** Los rechazos (R2–R4) entran antes del camino feliz (R5–R6), y la versión mínima sin condición del UPDATE se usa para que los tests de repositorio nazcan en rojo, como en MDA-3.
+6. **Replanning sin PR.** El commit `04db939` (replanning del backlog tras MDA-4) entró directo en `MDA-1-cierre-vero`, sin PR. Se nombra en el PR de MDA-5.
+7. **Orden de las tareas.** Los rechazos (R2–R4) entran antes del camino feliz (R5–R6), y la versión mínima sin condición del UPDATE se usa para que los tests de repositorio nazcan en rojo, como en MDA-3.
 
 ## Validación
 

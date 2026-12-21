@@ -48,7 +48,7 @@ Las tareas marcadas con **[CRÍTICA]** forman parte de la ruta crítica para com
 - **Dependencias:** T4
 - **Ciclo TDD:**
   1. **Test:**
-     - `test_r5_escalar_sube_un_nivel`. Ticket En proceso en nivel 1: escalar da `200` y nivel 2 (en la respuesta y en base). Se siembra En proceso de nuevo y escalar da nivel 3. Un cuerpo extra se ignora.
+     - `test_r5_escalar_sube_un_nivel`. Ticket En proceso en nivel 1: escalar da `200` y nivel 2. Se siembra En proceso de nuevo y escalar da nivel 3. El nivel se controla solo en la base: `TicketDetalleResponse` no trae `nivel` hasta T8. Un cuerpo extra se ignora.
      - `test_escalamiento_condicional_no_pisa_otro_estado` en `tests/test_repository_tickets.py` (sin prefijo `test_r<n>_`). Ticket En proceso; otra sesión lo pasa a Bloqueado antes de escalar. La función de repositorio devuelve 0 filas y el ticket sigue Bloqueado y en nivel 1.
   2. **Ver fallar:** Antes de verlo fallar se escribe una versión mínima de `escalar_ticket_en_bd(db, ticket_id) -> int` que sube el nivel por `id`, sin condición de estado ni de nivel. Rojo correcto del test de repositorio: devuelve 1 y el nivel sube en un ticket Bloqueado. El test de R5 da rojo porque el endpoint todavía no escala.
   3. **Código:** Sumar `AND estado = 'En proceso' AND nivel < 3`. El endpoint usa esa función en lugar de los chequeos de T3 y T4: con 1 fila, commit y detalle; con 0, relee y responde `404`, `409` de estado o `409` de nivel.
@@ -68,18 +68,18 @@ Las tareas marcadas con **[CRÍTICA]** forman parte de la ruta crítica para com
 - **Dependencias:** T6
 - **Ciclo TDD:**
   1. **Test:**
-     - `test_r7_asignar_derivado_pasa_a_en_proceso_sin_cambiar_nivel`. Ticket escalado a nivel 2 (Derivado). Asignar `"  Operador Ejemplo  "` da `200`, asignación `Operador Ejemplo`, estado En proceso y nivel 2.
+     - `test_r7_asignar_derivado_pasa_a_en_proceso_sin_cambiar_nivel`. Ticket escalado a nivel 2 (Derivado). Asignar `"  Operador Ejemplo  "` da `200`, asignación `Operador Ejemplo` y estado En proceso. El nivel 2 se controla solo en la base: el detalle no trae `nivel` hasta T8.
      - `test_asignacion_condicional_no_pisa_otro_estado` en `tests/test_repository_tickets.py` (sin prefijo). Ticket Abierto; otra sesión lo pasa a Bloqueado antes de asignar. La función de repositorio devuelve 0 filas y el ticket sigue Bloqueado y sin asignación.
      - En `test_r2_asignar_rechaza_si_no_esta_abierto` se saca `"Derivado"` del parametrize (tabla del plan).
-  2. **Ver fallar:** Antes de verlo fallar se escribe una versión mínima de la asignación condicional en el repositorio, sin condición de estado. Rojo correcto del test de repositorio: devuelve 1 y asigna un ticket Bloqueado. El test de R7 da rojo porque el servicio todavía rechaza Derivado (`409`).
-  3. **Código:** Sumar `AND estado IN ('Abierto', 'Derivado')`. El servicio de asignar usa esa función en lugar de leer y chequear: con 1 fila, commit y detalle; con 0, relee y responde `404` o `409`. Mensaje del `409`: «Solo se puede asignar un ticket en estado Abierto o Derivado.».
+  2. **Ver fallar:** Antes de verlo fallar se escribe la versión mínima: la función existente cambia de firma a `asignar_ticket_en_bd(db, ticket_id, asignacion) -> int`, hace un UPDATE por `id` sin condición de estado y devuelve las filas cambiadas; el servicio `asignar_ticket` se adapta a la firma nueva y mantiene por ahora su chequeo de estado. No se crea una función nueva. Rojo correcto del test de repositorio: devuelve 1 y asigna un ticket Bloqueado. El test de R7 da rojo porque el servicio todavía rechaza Derivado (`409`).
+  3. **Código:** Sumar `AND estado IN ('Abierto', 'Derivado')` a `asignar_ticket_en_bd`. El servicio `asignar_ticket` deja de leer y chequear el estado: con 1 fila, commit y detalle; con 0, relee y responde `404` o `409`. Mensaje del `409`: «Solo se puede asignar un ticket en estado Abierto o Derivado.».
 
 ## T8 [CRÍTICA] — Consultar el nivel
 
 - **Criterios:** `R8`
 - **Dependencias:** T7
 - **Ciclo TDD:**
-  1. **Test:** `test_r8_consultar_devuelve_nivel`. `GET /tickets/{id}` trae `nivel: 1`; tras asignar y escalar, `nivel: 2`. El alta, la asignación y el escalamiento también devuelven `nivel`. Se suma `"nivel": 1` a `test_r7_consultar_existente_devuelve_detalle` (tabla del plan).
+  1. **Test:** `test_r8_consultar_devuelve_nivel`. `GET /tickets/{id}` trae `nivel: 1`; tras asignar y escalar, `nivel: 2`. Esta es la tarea que controla `nivel` en las respuestas del alta, la asignación y el escalamiento (en T1, T5 y T7 se controló solo en la base). Se suma `"nivel": 1` a `test_r7_consultar_existente_devuelve_detalle` (tabla del plan).
   2. **Ver fallar:** Rojo correcto: el detalle no trae `nivel`.
   3. **Código:** `nivel: int` en `TicketDetalleResponse`.
 
@@ -107,7 +107,7 @@ Las tareas marcadas con **[CRÍTICA]** forman parte de la ruta crítica para com
 - **Dependencias:** T10
 - **Ciclo TDD:**
   1. **Test:** `test_r11_listar_rechaza_nivel_fuera_de_rango`. Parametrizado: `0`, `4`, `abc`, `1.5` y `"   "`. Espera `422`.
-  2. **Ver fallar:** Rojo correcto: responde `200` (o un error de conversión, a confirmar en la copia).
+  2. **Ver fallar:** Rojo esperado por caso, todos correctos porque falta la validación (confirmarlo en la copia): `0` y `4` → `200`; `"   "` → `200` (filtro ignorado); `abc` y `1.5` → error de conversión.
   3. **Código:** Validación en el servicio: solo `1`, `2` o `3`; si no, `FiltroInvalido`.
 
 ## T12 — Verificación de la fase
