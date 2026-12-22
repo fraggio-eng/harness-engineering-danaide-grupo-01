@@ -134,3 +134,19 @@ def test_r6_escalar_pasa_a_derivado_sin_asignacion_ni_otros_cambios(client, db_s
     assert (ticket.estado, ticket.asignacion) == ("Derivado", None)
     assert {columna: getattr(ticket, columna) for columna in columnas} == base_antes
     assert [r.texto for r in ticket.respuestas] == ["Revisamos el acceso.", "Reiniciamos la VPN."]
+
+
+def test_r7_asignar_derivado_pasa_a_en_proceso_sin_cambiar_nivel(client, db_session):
+    creado = client.post("/tickets", json=payload_ticket("Media")).json()
+    url = f"/tickets/{creado['id']}"
+    client.post(f"{url}/asignacion", json={"asignacion": "Otra Persona Ejemplo"})
+    assert client.post(f"{url}/escalamiento").json()["estado"] == "Derivado"
+
+    response = client.post(f"{url}/asignacion", json={"asignacion": "  Operador Ejemplo  "})
+
+    assert response.status_code == 200
+    assert response.json()["asignacion"] == "Operador Ejemplo"
+    assert response.json()["estado"] == "En proceso"
+    db_session.expire_all()
+    ticket = db_session.scalar(select(Ticket).where(Ticket.id == creado["id"]))
+    assert (ticket.estado, ticket.nivel, ticket.asignacion) == ("En proceso", 2, "Operador Ejemplo")

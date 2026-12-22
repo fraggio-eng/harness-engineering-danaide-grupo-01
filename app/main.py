@@ -89,7 +89,7 @@ def asignar_persona_a_ticket(
     except EstadoNoPermiteAsignar:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Solo se puede asignar un ticket en estado Abierto.",
+            detail="Solo se puede asignar un ticket en estado Abierto o Derivado.",
         )
     if ticket is None:
         raise HTTPException(

@@ -54,13 +54,17 @@ def consultar_ticket(db: Session, ticket_id: str) -> Ticket | None:
 
 
 def asignar_ticket(db: Session, ticket_id: str, datos: TicketAsignacion) -> Ticket | None:
-    """Asigna una persona al ticket y lo pasa a En proceso. Devuelve None si no existe."""
-    ticket = obtener_ticket_por_id_en_bd(db, ticket_id)
-    if ticket is None:
-        return None
-    if ticket.estado != "Abierto":
+    """Asigna una persona al ticket y lo pasa a En proceso con una actualización condicional, solo si sigue Abierto o Derivado.
+
+    Devuelve None si no existe y levanta EstadoNoPermiteAsignar si existe en otro estado.
+    """
+    if asignar_ticket_en_bd(db, ticket_id, datos.asignacion) == 0:
+        if obtener_ticket_por_id_en_bd(db, ticket_id) is None:
+            return None
         raise EstadoNoPermiteAsignar
-    return asignar_ticket_en_bd(db, ticket, datos.asignacion)
+    ticket = obtener_ticket_por_id_en_bd(db, ticket_id)
+    db.refresh(ticket)
+    return ticket
 
 
 def responder_ticket(db: Session, ticket_id: str, datos: RespuestaCreate) -> Respuesta | None:

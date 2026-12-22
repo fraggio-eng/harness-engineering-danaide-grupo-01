@@ -37,13 +37,18 @@ def obtener_ticket_por_id_en_bd(db: Session, ticket_id: str) -> Ticket | None:
     return db.scalar(select(Ticket).where(Ticket.id == ticket_id))
 
 
-def asignar_ticket_en_bd(db: Session, ticket: Ticket, asignacion: str) -> Ticket:
-    """Guarda la persona asignada y pasa el ticket a En proceso."""
-    ticket.asignacion = asignacion
-    ticket.estado = "En proceso"
+def asignar_ticket_en_bd(db: Session, ticket_id: str, asignacion: str) -> int:
+    """Guarda la persona asignada y pasa el ticket a En proceso, solo si sigue Abierto o Derivado, en un solo UPDATE.
+
+    Devuelve las filas cambiadas.
+    """
+    resultado = db.execute(
+        update(Ticket)
+        .where(Ticket.id == ticket_id, Ticket.estado.in_(("Abierto", "Derivado")))
+        .values(asignacion=asignacion, estado="En proceso")
+    )
     db.commit()
-    db.refresh(ticket)
-    return ticket
+    return resultado.rowcount
 
 
 def crear_respuesta_en_bd(db: Session, ticket: Ticket, texto: str) -> Respuesta:

@@ -79,7 +79,7 @@ def test_r3_asignar_abierto_guarda_persona_y_pasa_a_en_proceso(client, db_sessio
     assert ticket.sla_resolucion_vence_en == resolucion_del_alta
 
 
-@pytest.mark.parametrize("estado", ["En proceso", "Derivado", "Bloqueado", "Cerrado"])
+@pytest.mark.parametrize("estado", ["En proceso", "Bloqueado", "Cerrado"])
 def test_r2_asignar_rechaza_si_no_esta_abierto(client, db_session, estado):
     creado = client.post("/tickets", json=PAYLOAD_ABIERTO).json()
     consulta = select(Ticket).where(Ticket.id == creado["id"])
