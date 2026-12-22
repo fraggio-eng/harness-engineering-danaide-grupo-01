@@ -3,6 +3,7 @@ import pytest
 from sqlalchemy import select
 
 from app.models import Ticket
+from app.repositories import asignar_ticket_en_bd, escalar_ticket_en_bd
 
 PRIORIDADES = ["Crítica", "Alta", "Media", "Baja"]
 
@@ -237,3 +238,36 @@ def test_r11_listar_rechaza_nivel_fuera_de_rango(client, nivel):
 
     assert response.status_code == 422
     assert "nivel" in response.json()["detail"].lower()
+
+
+def test_asignar_rechazado_informa_abierto_o_derivado(client, db_session):
+    creado = client.post("/tickets", json=payload_ticket("Media")).json()
+    db_session.scalar(select(Ticket).where(Ticket.id == creado["id"])).estado = "Bloqueado"
+    db_session.commit()
+
+    response = client.post(f"/tickets/{creado['id']}/asignacion", json={"asignacion": "Operador Ejemplo"})
+
+    assert response.status_code == 409
+    detalle = response.json()["detail"].lower()
+    assert "abierto" in detalle and "derivado" in detalle
+
+
+def test_escalar_no_informa_nivel_3_si_lo_asignan_antes_de_releer(client, db_session, monkeypatch):
+    creado = client.post("/tickets", json=payload_ticket("Media")).json()
+
+    def escalar_y_que_otra_persona_lo_asigne(db, ticket_id):
+        filas = escalar_ticket_en_bd(db, ticket_id)
+        assert asignar_ticket_en_bd(db, ticket_id, "Operador Ejemplo") == 1
+        return filas
+
+    monkeypatch.setattr("app.services.escalar_ticket_en_bd", escalar_y_que_otra_persona_lo_asigne)
+
+    response = client.post(f"/tickets/{creado['id']}/escalamiento")
+
+    assert response.status_code == 409
+    detalle = response.json()["detail"].lower()
+    assert "nivel 3" not in detalle
+    assert "en proceso" in detalle and "escalar" in detalle
+    db_session.expire_all()
+    ticket = db_session.scalar(select(Ticket).where(Ticket.id == creado["id"]))
+    assert (ticket.estado, ticket.nivel, ticket.asignacion) == ("En proceso", 1, "Operador Ejemplo")

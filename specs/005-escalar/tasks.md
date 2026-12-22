@@ -143,3 +143,28 @@ Se completa durante la implementación. Anotar acá cada test que nazca verde, c
 | T9 | `test_r9_listar_devuelve_nivel` | Rojo (cada ítem con `nivel` ausente: `None != 1`) | Los ítems no traían `nivel`; `test_r9_listar_incluye_campos_requeridos` y `test_r10_listar_sin_filtros_conserva_orden_mda1` dieron rojo por lo mismo. Con el campo: ruff sin errores; aplicación 136 passed; total 233 passed. |
 | T10 | `test_r10_listar_filtra_por_nivel` (7 casos) | Rojo en los 7 (vuelven también los tickets de otro nivel) | El filtro `nivel` se ignoraba. Con el parámetro aplicado: ruff sin errores; aplicación 143 passed; total 240 passed. |
 | T11 | `test_r11_listar_rechaza_nivel_fuera_de_rango` (5 casos) | Rojo en los 5 (`0`, `4` y espacios: `assert 200 == 422`; `abc` y `1.5`: `ValueError` de conversión) | Faltaba la validación. Con `FiltroInvalido` si no es 1, 2 ni 3: ruff sin errores; aplicación 148 passed; total 245 passed. |
+| T12 | `test_escalar_no_informa_nivel_3_si_lo_asignan_antes_de_releer` | Rojo (`'nivel 3'` aparecía en el detalle) | Hallazgo 1 del revisor: con 0 filas se asumía el nivel 3 sin mirarlo. El servicio ahora mira el nivel antes de elegir el mensaje. |
+| T12 | `test_asignar_rechazado_informa_abierto_o_derivado` | **Nació verde** | Hallazgo 3 del revisor: el mensaje ya era correcto desde T7 y faltaba el control. Se comprobó que detecta el error: con el mensaje viejo («…en estado Abierto.») el assert falla; después se restauró. |
+
+### T12 · Verificación y revisión
+
+Los comandos de validación dieron verde antes de la revisión (aplicación 148, total 245) y después de los ajustes (aplicación 150, total 247). Eval de los specs: 100/100. Control manual: están los 11 tests `test_r1_…` a `test_r11_…` y los tests existentes modificados son solo los 4 de la tabla del plan.
+
+Prueba de humo con Docker: no se corrió.
+
+Hallazgos del subagente `revisor` (base `MDA-1-cierre-vero`). Nada bloquea el merge. Se arreglaron cuatro:
+
+1. Mensaje de «nivel 3» falso si otra persona asigna el ticket entre el UPDATE y la relectura. Corregido, con test.
+2. El spec dejaba fuera de alcance la concurrencia de asignar, ya resuelta en T7. Ahora nombra solo responder.
+3. Ningún test controlaba que el `409` de asignar nombrara Derivado. Sumado.
+4. El README no avisaba que hay que recrear una base anterior a MDA-5. Sumado.
+
+Temas de equipo y decisión tomada:
+
+| Tema | Decisión |
+| :--- | :--- |
+| MDA-6 no puede escalar con `escalar_ticket_en_bd` un ticket con SLA vencido que no esté En proceso (Abierto o Derivado) o que esté en nivel 3 | Se define en el spec de MDA-6 |
+| `escalar_ticket_en_bd` hace su propio commit, y MDA-6 tiene que marcar y escalar juntos | Se resuelve en el plan de MDA-6 |
+| Carrera escalar/responder: una respuesta puede quedar en un ticket recién escalado | Se acepta hasta MDA-8, como dice el plan |
+| El backlog de MDA-8 todavía nombra asignar | Se actualiza en el cierre de la fase, en un commit aparte |
+| UPDATE condicionales sin probar en PostgreSQL | Quedan para MDA-8, salvo que el humo se corra antes del merge |

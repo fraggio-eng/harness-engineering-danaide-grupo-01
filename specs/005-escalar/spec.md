@@ -48,7 +48,7 @@ En los ejemplos se usan datos inventados, como el cliente `ana.gomez@example.com
 - Recalcular los vencimientos de SLA al escalar.
 - Completar el nivel de tickets creados antes de esta fase.
 - Responder o cerrar un ticket Derivado.
-- La concurrencia de asignar y responder con el control de estado actual (MDA-8).
+- La concurrencia de responder con el control de estado actual (MDA-8).
 - Pasar a Bloqueado, borrado lógico, chat en vivo, facturación y acceso del cliente final.
 - Autenticación, paginación y edición de los datos del alta.
 

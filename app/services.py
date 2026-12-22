@@ -104,9 +104,10 @@ def escalar_ticket(db: Session, ticket_id: str) -> Ticket | None:
         return None
     db.refresh(ticket)
     if filas == 0:
-        if ticket.estado != "En proceso":
-            raise EstadoNoPermiteEscalar
-        raise NivelNoPermiteEscalar
+        if ticket.estado == "En proceso" and ticket.nivel == 3:
+            raise NivelNoPermiteEscalar
+        # También si lo asignaron después del UPDATE: al escalar no estaba En proceso.
+        raise EstadoNoPermiteEscalar
     return ticket
 
 
