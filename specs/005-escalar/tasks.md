@@ -135,3 +135,4 @@ Se completa durante la implementación. Anotar acá cada test que nazca verde, c
 | T1 | `test_r1_crear_asigna_nivel_1` | Rojo (`AttributeError: 'Ticket' object has no attribute 'nivel'`) | El modelo no tenía `nivel`. Con la columna (entero, no nula, default 1): ruff sin errores; aplicación 123 passed; total 220 passed. |
 | T2 | `test_r2_escalar_inexistente_devuelve_404` (2 casos) | Rojo (`404` genérico «Not Found», sin «no existe») | No existía la ruta `/escalamiento`. Con el endpoint mínimo: ruff sin errores; aplicación 125 passed; total 222 passed. |
 | T3 | `test_r3_escalar_rechaza_si_no_esta_en_proceso` (4 casos) | Rojo (`assert 200 == 409` en los 4) | El endpoint no miraba el estado. Con el chequeo: ruff sin errores; aplicación 129 passed; total 226 passed. |
+| T4 | `test_r4_escalar_rechaza_en_nivel_3` | Rojo (`assert 200 == 409`) | El endpoint no miraba el nivel. Con el chequeo: ruff sin errores; aplicación 130 passed; total 227 passed. |

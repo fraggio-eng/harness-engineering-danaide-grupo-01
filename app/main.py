@@ -11,6 +11,7 @@ from app.services import (
     EstadoNoPermiteEscalar,
     EstadoNoPermiteResponder,
     FiltroInvalido,
+    NivelNoPermiteEscalar,
     asignar_ticket,
     cerrar_ticket,
     consultar_ticket,
@@ -132,6 +133,11 @@ def escalar_ticket_por_id(ticket_id: str, db: Session = Depends(get_db)):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Solo se puede escalar un ticket en estado En proceso.",
+        )
+    except NivelNoPermiteEscalar:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="El ticket ya está en el nivel 3.",
         )
     if ticket is None:
         raise HTTPException(

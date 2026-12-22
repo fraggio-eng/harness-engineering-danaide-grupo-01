@@ -63,3 +63,19 @@ def test_r3_escalar_rechaza_si_no_esta_en_proceso(client, db_session, estado, ni
     db_session.expire_all()
     ticket = db_session.scalar(consulta)
     assert (ticket.estado, ticket.nivel, ticket.asignacion) == (estado, nivel, asignacion)
+
+
+def test_r4_escalar_rechaza_en_nivel_3(client, db_session):
+    creado = client.post("/tickets", json=payload_ticket("Media")).json()
+    client.post(f"/tickets/{creado['id']}/asignacion", json={"asignacion": "Operador Ejemplo"})
+    consulta = select(Ticket).where(Ticket.id == creado["id"])
+    db_session.scalar(consulta).nivel = 3
+    db_session.commit()
+
+    response = client.post(f"/tickets/{creado['id']}/escalamiento")
+
+    assert response.status_code == 409
+    assert "nivel 3" in response.json()["detail"].lower()
+    db_session.expire_all()
+    ticket = db_session.scalar(consulta)
+    assert (ticket.estado, ticket.nivel, ticket.asignacion) == ("En proceso", 3, "Operador Ejemplo")

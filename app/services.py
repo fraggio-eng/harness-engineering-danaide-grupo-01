@@ -34,6 +34,10 @@ class EstadoNoPermiteEscalar(Exception):
     """El ticket existe, pero su estado no permite escalarlo."""
 
 
+class NivelNoPermiteEscalar(Exception):
+    """El ticket está En proceso, pero ya está en el nivel 3."""
+
+
 class FiltroInvalido(Exception):
     """Un filtro del listado está fuera de catálogo o vacío después de recortar."""
 
@@ -89,6 +93,8 @@ def escalar_ticket(db: Session, ticket_id: str) -> Ticket | None:
         return None
     if ticket.estado != "En proceso":
         raise EstadoNoPermiteEscalar
+    if ticket.nivel == 3:
+        raise NivelNoPermiteEscalar
     return ticket
 
 
