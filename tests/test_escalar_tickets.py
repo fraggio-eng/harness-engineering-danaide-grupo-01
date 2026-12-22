@@ -188,3 +188,42 @@ def test_r9_listar_devuelve_nivel(client):
         (media_2, 1),
         (baja, 2),
     ]
+
+
+@pytest.mark.parametrize(
+    ("filtros", "titulos_esperados"),
+    [
+        ({"nivel": "2"}, ["Crítica luis n2", "Alta ana n2", "Alta luis n2", "Baja ana n2"]),
+        ({"nivel": "2", "estado": "En proceso"}, ["Alta ana n2", "Alta luis n2"]),
+        ({"nivel": "2", "prioridad": "Alta"}, ["Alta ana n2", "Alta luis n2"]),
+        ({"nivel": "2", "cliente": "ana.gomez@example.com"}, ["Alta ana n2", "Baja ana n2"]),
+        (
+            {"nivel": "2", "estado": "En proceso", "prioridad": "Alta", "cliente": "ana.gomez@example.com"},
+            ["Alta ana n2"],
+        ),
+        ({"nivel": "  2  "}, ["Crítica luis n2", "Alta ana n2", "Alta luis n2", "Baja ana n2"]),
+        ({"nivel": "3"}, []),
+    ],
+    ids=["nivel", "con_estado", "con_prioridad", "con_cliente", "los_cuatro", "con_espacios", "sin_tickets"],
+)
+def test_r10_listar_filtra_por_nivel(client, filtros, titulos_esperados):
+    def alta(titulo, cliente, prioridad, escalar=False, en_proceso=False):
+        datos = {**payload_ticket(prioridad), "titulo": titulo, "cliente": cliente}
+        url = f"/tickets/{client.post('/tickets', json=datos).json()['id']}"
+        if escalar:
+            client.post(f"{url}/asignacion", json={"asignacion": "Operador Ejemplo"})
+            client.post(f"{url}/escalamiento")
+        if en_proceso:
+            client.post(f"{url}/asignacion", json={"asignacion": "Operador Ejemplo"})
+
+    alta("Baja ana n2", "ana.gomez@example.com", "Baja", escalar=True)
+    alta("Alta ana n1", "ana.gomez@example.com", "Alta", en_proceso=True)
+    alta("Alta ana n2", "ana.gomez@example.com", "Alta", escalar=True, en_proceso=True)
+    alta("Alta luis n2", "luis.perez@example.com", "Alta", escalar=True, en_proceso=True)
+    alta("Crítica luis n2", "luis.perez@example.com", "Crítica", escalar=True)
+    alta("Crítica ana n1", "ana.gomez@example.com", "Crítica")
+
+    response = client.get("/tickets", params=filtros)
+
+    assert response.status_code == 200
+    assert [item["titulo"] for item in response.json()] == titulos_esperados

@@ -52,10 +52,11 @@ def obtener_listado_tickets(
     estado: str | None = None,
     prioridad: str | None = None,
     cliente: str | None = None,
+    nivel: str | None = None,
     db: Session = Depends(get_db),
 ):
     try:
-        return listar_tickets(db, estado=estado, prioridad=prioridad, cliente=cliente)
+        return listar_tickets(db, estado=estado, prioridad=prioridad, cliente=cliente, nivel=nivel)
     except FiltroInvalido as error:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,

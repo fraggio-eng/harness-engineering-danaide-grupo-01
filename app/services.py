@@ -114,19 +114,26 @@ def listar_tickets(
     estado: str | None = None,
     prioridad: str | None = None,
     cliente: str | None = None,
+    nivel: str | None = None,
 ) -> list[Ticket]:
     """Devuelve los tickets ordenados por prioridad y antigüedad, filtrados por los valores informados (recortados)."""
 
     def recortar(valor: str | None) -> str | None:
         return valor.strip() if valor is not None else None
 
-    estado, prioridad, cliente = recortar(estado), recortar(prioridad), recortar(cliente)
+    estado, prioridad, cliente, nivel = recortar(estado), recortar(prioridad), recortar(cliente), recortar(nivel)
     if estado is not None and estado not in ESTADOS_VALIDOS:
         raise FiltroInvalido("El estado informado no es válido.")
     if prioridad is not None and prioridad not in PRIORIDADES_VALIDAS:
         raise FiltroInvalido("La prioridad informada no es válida.")
     if cliente == "":
         raise FiltroInvalido("El cliente informado no puede estar vacío.")
-    return listar_tickets_ordenados_en_bd(db, estado=estado, prioridad=prioridad, cliente=cliente)
+    return listar_tickets_ordenados_en_bd(
+        db,
+        estado=estado,
+        prioridad=prioridad,
+        cliente=cliente,
+        nivel=int(nivel) if nivel else None,
+    )
 
 

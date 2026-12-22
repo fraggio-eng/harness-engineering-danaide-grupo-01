@@ -111,6 +111,7 @@ def listar_tickets_ordenados_en_bd(
     estado: str | None = None,
     prioridad: str | None = None,
     cliente: str | None = None,
+    nivel: int | None = None,
 ) -> list[Ticket]:
     """Lista los tickets por prioridad (Crítica→Baja) y luego del más antiguo al más reciente.
 
@@ -128,6 +129,8 @@ def listar_tickets_ordenados_en_bd(
         stmt = stmt.where(Ticket.prioridad == prioridad)
     if cliente is not None:
         stmt = stmt.where(Ticket.cliente == cliente)
+    if nivel is not None:
+        stmt = stmt.where(Ticket.nivel == nivel)
     stmt = stmt.order_by(orden_prioridad, Ticket.fecha_creacion.asc(), Ticket.seq.asc())
     return list(db.scalars(stmt).all())
 
