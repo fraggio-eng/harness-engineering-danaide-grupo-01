@@ -164,3 +164,27 @@ def test_r8_consultar_devuelve_nivel(client):
     escalado = client.post(f"{url}/escalamiento").json()
     assert escalado.get("nivel") == 2
     assert client.get(url).json().get("nivel") == 2
+
+
+def test_r9_listar_devuelve_nivel(client):
+    def alta(prioridad, escalar=False):
+        creado = client.post("/tickets", json=payload_ticket(prioridad)).json()
+        if escalar:
+            client.post(f"/tickets/{creado['id']}/asignacion", json={"asignacion": "Operador Ejemplo"})
+            client.post(f"/tickets/{creado['id']}/escalamiento")
+        return creado["id"]
+
+    baja = alta("Baja", escalar=True)
+    media_1 = alta("Media", escalar=True)
+    media_2 = alta("Media")
+    critica = alta("Crítica")
+
+    response = client.get("/tickets")
+
+    assert response.status_code == 200
+    assert [(item["id"], item.get("nivel")) for item in response.json()] == [
+        (critica, 1),
+        (media_1, 2),
+        (media_2, 1),
+        (baja, 2),
+    ]

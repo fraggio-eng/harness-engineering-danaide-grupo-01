@@ -91,7 +91,7 @@ class TicketDetalleResponse(BaseModel):
 
 
 class TicketResumenResponse(BaseModel):
-    """Esquema de salida para cada ítem del listado de tickets (R9 + id)."""
+    """Esquema de salida para cada ítem del listado de tickets (R9 + id; MDA-5 R9)."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -102,4 +102,5 @@ class TicketResumenResponse(BaseModel):
     prioridad: PrioridadTicket
     asignacion: str | None
     estado: str
+    nivel: int
 

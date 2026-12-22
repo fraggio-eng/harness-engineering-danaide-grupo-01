@@ -138,6 +138,7 @@ def test_r9_listar_incluye_campos_requeridos(client):
         "prioridad": "Media",
         "asignacion": None,
         "estado": "Abierto",
+        "nivel": 1,
     }
 
 
@@ -169,7 +170,7 @@ def test_r10_listar_sin_filtros_conserva_orden_mda1(client):
     assert response.status_code == 200
     campos = ("id", "titulo", "descripcion", "fecha_creacion", "prioridad")
     esperado = [
-        {**{c: t[c] for c in campos}, "asignacion": None, "estado": "Abierto"}
+        {**{c: t[c] for c in campos}, "asignacion": None, "estado": "Abierto", "nivel": 1}
         for t in (critica_1, critica_2, alta_en_proceso, media, baja)
     ]
     esperado[2].update(asignacion="Operador Ejemplo", estado="En proceso")
