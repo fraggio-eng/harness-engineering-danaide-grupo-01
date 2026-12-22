@@ -33,7 +33,7 @@ Un test por criterio. Los casos borde viajan dentro de ese test (parametrizados 
 | :--- | :--- | :--- |
 | MDA-1 R3, R6, R7 | `test_persistencia_entre_sesiones_mda1` en `tests/test_persistencia_sesiones.py` | Dos altas iguales con `ana.gomez@example.com`. Otra sesión del mismo archivo SQLite ve los dos ids, el cliente, `Abierto`, `asignacion` nula y SLA nulo |
 | R1 | `test_r1_asignar_rechaza_persona_vacia` | Falta `asignacion`, `null`, `123`, `""` y `"   "`. El ticket sigue Abierto y sin persona. El mismo cuerpo sobre `no-existe-123` da `422` |
-| R2 | `test_r2_asignar_rechaza_si_no_esta_abierto` | Ticket sembrado en En proceso, Derivado, Bloqueado y Cerrado. Sigue con la misma persona y el mismo estado |
+| R2 | `test_r2_asignar_rechaza_si_no_esta_abierto` | Ticket sembrado en En proceso, Derivado, Bloqueado y Cerrado. Sigue con la misma persona y el mismo estado. Nota: desde MDA-5, Derivado se acepta al asignar y ya no es un caso de este test (ver [specs/005-escalar](../005-escalar/spec.md), R7) |
 | R3 | `test_r3_asignar_abierto_guarda_persona_y_pasa_a_en_proceso` | `"  Operador Ejemplo  "` se guarda como `Operador Ejemplo` y el estado pasa a En proceso. El resto del alta no cambia y el SLA sigue nulo |
 | R4 | `test_r4_asignar_inexistente_devuelve_404` | Id desconocido y `no-existe-123`. No aparece un ticket nuevo |
 | R5 | `test_r5_responder_rechaza_texto_vacio` | Falta `texto`, `null`, `123`, `""` y `"   "`. No se guarda ninguna respuesta. El mismo cuerpo sobre `no-existe-123` da `422` |
@@ -65,7 +65,7 @@ Un test por criterio. Los casos borde viajan dentro de ese test (parametrizados 
 1. **Persistencia.** `crear_ticket_en_bd` ya hace `commit`. El test nuevo abre otra sesión sobre el mismo SQLite. Si nace verde, el hueco era el test: no se cambia producción para forzarlo a rojo, y se anota en [tasks.md](tasks.md) con el motivo. En esa tarea se actualiza la fila de [plan.md de MDA-1](../001-tickets/plan.md) con el nombre real.
 2. **Gate de trazabilidad.** `gates/trazabilidad.py` junta los `test_rN` de todo el repo en un solo conjunto, sin separar por fase. Como MDA-1 ya tiene `test_r1_` a `test_r9_`, los criterios R1–R9 de MDA-2 figuran cubiertos aunque falten sus tests: el gate solo controla de verdad R10–R12. No se cambia el gate en esta fase. En la verificación (T14) se controla a mano que existan los 12 tests nuevos. El test de persistencia no lleva prefijo `test_r<n>_` para no sumar otra coincidencia.
 3. **Detalle de MDA-1.** `test_r7_consultar_existente_devuelve_detalle` compara el JSON entero. Cuando el detalle pase a incluir `respuestas`, ese assert suma `"respuestas": []`, y es el único cambio en ese test. El listado no cambia de forma, así que `test_r9_listar_incluye_campos_requeridos` sigue igual.
-4. **R2 por la API.** En esta fase el único estado distinto de Abierto que la API puede producir es En proceso. Derivado, Bloqueado y Cerrado se siembran en la sesión del test para cubrir el criterio completo.
+4. **R2 por la API.** En esta fase el único estado distinto de Abierto que la API puede producir es En proceso. Derivado, Bloqueado y Cerrado se siembran en la sesión del test para cubrir el criterio completo. Nota: desde MDA-5, Derivado se acepta al asignar y ya no es un caso del test (ver [specs/005-escalar](../005-escalar/spec.md), R7).
 5. **R10.** Puede nacer verde, porque `GET /tickets` ya responde sin filtros. El test se escribe igual, antes de agregar los filtros, para dejar fija esa conducta. Si nace verde, se anota en [tasks.md](tasks.md) con el motivo.
 
 ## Validación
