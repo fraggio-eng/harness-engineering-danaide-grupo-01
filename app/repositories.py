@@ -87,6 +87,20 @@ def cerrar_ticket_en_bd(db: Session, ticket_id: str) -> int:
     return resultado.rowcount
 
 
+def escalar_ticket_en_bd(db: Session, ticket_id: str) -> int:
+    """Sube un nivel el ticket, solo si sigue En proceso y por debajo del nivel 3, en un solo UPDATE.
+
+    Devuelve las filas cambiadas.
+    """
+    resultado = db.execute(
+        update(Ticket)
+        .where(Ticket.id == ticket_id, Ticket.estado == "En proceso", Ticket.nivel < 3)
+        .values(nivel=Ticket.nivel + 1)
+    )
+    db.commit()
+    return resultado.rowcount
+
+
 def listar_tickets_ordenados_en_bd(
     db: Session,
     estado: str | None = None,

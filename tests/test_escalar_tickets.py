@@ -79,3 +79,22 @@ def test_r4_escalar_rechaza_en_nivel_3(client, db_session):
     db_session.expire_all()
     ticket = db_session.scalar(consulta)
     assert (ticket.estado, ticket.nivel, ticket.asignacion) == ("En proceso", 3, "Operador Ejemplo")
+
+
+def test_r5_escalar_sube_un_nivel(client, db_session):
+    creado = client.post("/tickets", json=payload_ticket("Media")).json()
+    consulta = select(Ticket).where(Ticket.id == creado["id"])
+
+    for nivel_esperado in (2, 3):
+        # Se siembra En proceso: asignar un ticket Derivado entra en R7.
+        ticket = db_session.scalar(consulta)
+        ticket.estado = "En proceso"
+        ticket.asignacion = "Operador Ejemplo"
+        db_session.commit()
+
+        # El cuerpo se ignora: no permite saltear niveles.
+        response = client.post(f"/tickets/{creado['id']}/escalamiento", json={"nivel": 3})
+
+        assert response.status_code == 200
+        db_session.expire_all()
+        assert db_session.scalar(consulta).nivel == nivel_esperado

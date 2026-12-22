@@ -6,6 +6,7 @@ from app.repositories import (
     cerrar_ticket_en_bd,
     crear_respuesta_en_bd,
     crear_ticket_en_bd,
+    escalar_ticket_en_bd,
     listar_tickets_ordenados_en_bd,
     obtener_ticket_por_id_en_bd,
 )
@@ -87,13 +88,19 @@ def cerrar_ticket(db: Session, ticket_id: str) -> Ticket | None:
 
 
 def escalar_ticket(db: Session, ticket_id: str) -> Ticket | None:
-    """Escala un ticket al nivel siguiente. Devuelve None si no existe."""
+    """Escala un ticket al nivel siguiente con una actualización condicional, solo si sigue En proceso y por debajo del nivel 3.
+
+    Devuelve None si no existe. Levanta EstadoNoPermiteEscalar si existe en otro estado y
+    NivelNoPermiteEscalar si ya está en el nivel 3.
+    """
+    filas = escalar_ticket_en_bd(db, ticket_id)
     ticket = obtener_ticket_por_id_en_bd(db, ticket_id)
     if ticket is None:
         return None
-    if ticket.estado != "En proceso":
-        raise EstadoNoPermiteEscalar
-    if ticket.nivel == 3:
+    db.refresh(ticket)
+    if filas == 0:
+        if ticket.estado != "En proceso":
+            raise EstadoNoPermiteEscalar
         raise NivelNoPermiteEscalar
     return ticket
 
