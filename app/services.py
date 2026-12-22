@@ -12,6 +12,7 @@ from app.repositories import (
 )
 from app.schemas import (
     ESTADOS_VALIDOS,
+    NIVELES_VALIDOS,
     PRIORIDADES_VALIDAS,
     RespuestaCreate,
     TicketAsignacion,
@@ -128,12 +129,14 @@ def listar_tickets(
         raise FiltroInvalido("La prioridad informada no es válida.")
     if cliente == "":
         raise FiltroInvalido("El cliente informado no puede estar vacío.")
+    if nivel is not None and nivel not in NIVELES_VALIDOS:
+        raise FiltroInvalido("El nivel informado no es válido.")
     return listar_tickets_ordenados_en_bd(
         db,
         estado=estado,
         prioridad=prioridad,
         cliente=cliente,
-        nivel=int(nivel) if nivel else None,
+        nivel=int(nivel) if nivel is not None else None,
     )
 
 

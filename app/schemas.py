@@ -6,6 +6,8 @@ from pydantic import BaseModel, ConfigDict, StrictStr, field_validator
 PRIORIDADES_VALIDAS = ("Crítica", "Alta", "Media", "Baja")
 PrioridadTicket = Literal["Crítica", "Alta", "Media", "Baja"]
 ESTADOS_VALIDOS = ("Abierto", "En proceso", "Derivado", "Bloqueado", "Cerrado")
+NIVELES_VALIDOS = ("1", "2", "3")
+"""Valores del filtro por nivel, como texto: así llegan en el listado (MDA-5 R11)."""
 
 
 class TicketCreate(BaseModel):

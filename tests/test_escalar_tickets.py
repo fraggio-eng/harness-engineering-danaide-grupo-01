@@ -227,3 +227,13 @@ def test_r10_listar_filtra_por_nivel(client, filtros, titulos_esperados):
 
     assert response.status_code == 200
     assert [item["titulo"] for item in response.json()] == titulos_esperados
+
+
+@pytest.mark.parametrize("nivel", ["0", "4", "abc", "1.5", "   "])
+def test_r11_listar_rechaza_nivel_fuera_de_rango(client, nivel):
+    client.post("/tickets", json=payload_ticket("Media"))
+
+    response = client.get("/tickets", params={"nivel": nivel})
+
+    assert response.status_code == 422
+    assert "nivel" in response.json()["detail"].lower()
