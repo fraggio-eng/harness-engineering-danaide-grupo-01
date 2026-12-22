@@ -150,3 +150,17 @@ def test_r7_asignar_derivado_pasa_a_en_proceso_sin_cambiar_nivel(client, db_sess
     db_session.expire_all()
     ticket = db_session.scalar(select(Ticket).where(Ticket.id == creado["id"]))
     assert (ticket.estado, ticket.nivel, ticket.asignacion) == ("En proceso", 2, "Operador Ejemplo")
+
+
+def test_r8_consultar_devuelve_nivel(client):
+    creado = client.post("/tickets", json=payload_ticket("Media")).json()
+    url = f"/tickets/{creado['id']}"
+    assert client.get(url).json().get("nivel") == 1
+    assert creado.get("nivel") == 1
+
+    asignado = client.post(f"{url}/asignacion", json={"asignacion": "Operador Ejemplo"}).json()
+    assert asignado.get("nivel") == 1
+
+    escalado = client.post(f"{url}/escalamiento").json()
+    assert escalado.get("nivel") == 2
+    assert client.get(url).json().get("nivel") == 2

@@ -31,6 +31,7 @@ def test_r7_consultar_existente_devuelve_detalle(client):
         "prioridad": PAYLOAD_CONSULTA["prioridad"],
         "asignacion": None,
         "estado": "Abierto",
+        "nivel": 1,
         "respuestas": [],
     }
 
