@@ -52,6 +52,7 @@ class Ticket(Base):
         nullable=True,
         default=None,
     )
+    nivel: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     respuestas: Mapped[list["Respuesta"]] = relationship(order_by="Respuesta.seq")
 
 
