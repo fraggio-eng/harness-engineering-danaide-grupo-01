@@ -30,6 +30,10 @@ class EstadoNoPermiteCerrar(Exception):
     """El ticket existe, pero su estado no permite cerrarlo."""
 
 
+class EstadoNoPermiteEscalar(Exception):
+    """El ticket existe, pero su estado no permite escalarlo."""
+
+
 class FiltroInvalido(Exception):
     """Un filtro del listado está fuera de catálogo o vacío después de recortar."""
 
@@ -80,7 +84,12 @@ def cerrar_ticket(db: Session, ticket_id: str) -> Ticket | None:
 
 def escalar_ticket(db: Session, ticket_id: str) -> Ticket | None:
     """Escala un ticket al nivel siguiente. Devuelve None si no existe."""
-    return obtener_ticket_por_id_en_bd(db, ticket_id)
+    ticket = obtener_ticket_por_id_en_bd(db, ticket_id)
+    if ticket is None:
+        return None
+    if ticket.estado != "En proceso":
+        raise EstadoNoPermiteEscalar
+    return ticket
 
 
 def listar_tickets(

@@ -33,3 +33,33 @@ def test_r2_escalar_inexistente_devuelve_404(client, db_session, ticket_id):
     assert response.status_code == 404
     assert "no existe" in response.json()["detail"].lower()
     assert db_session.scalars(select(Ticket)).all() == []
+
+
+@pytest.mark.parametrize(
+    ("estado", "nivel", "asignacion"),
+    [
+        ("Abierto", 1, None),
+        ("Derivado", 2, None),
+        ("Bloqueado", 1, "Operador Ejemplo"),
+        # En nivel 3 y sin estar En proceso, gana el rechazo por estado.
+        ("Cerrado", 3, "Operador Ejemplo"),
+    ],
+)
+def test_r3_escalar_rechaza_si_no_esta_en_proceso(client, db_session, estado, nivel, asignacion):
+    creado = client.post("/tickets", json=payload_ticket("Media")).json()
+    consulta = select(Ticket).where(Ticket.id == creado["id"])
+    if estado != "Abierto":
+        ticket = db_session.scalar(consulta)
+        ticket.estado = estado
+        ticket.nivel = nivel
+        ticket.asignacion = asignacion
+        db_session.commit()
+
+    response = client.post(f"/tickets/{creado['id']}/escalamiento")
+
+    assert response.status_code == 409
+    detalle = response.json()["detail"].lower()
+    assert "en proceso" in detalle and "escalar" in detalle
+    db_session.expire_all()
+    ticket = db_session.scalar(consulta)
+    assert (ticket.estado, ticket.nivel, ticket.asignacion) == (estado, nivel, asignacion)

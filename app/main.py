@@ -8,6 +8,7 @@ from app.schemas import RespuestaCreate, RespuestaResponse, TicketAsignacion, Ti
 from app.services import (
     EstadoNoPermiteAsignar,
     EstadoNoPermiteCerrar,
+    EstadoNoPermiteEscalar,
     EstadoNoPermiteResponder,
     FiltroInvalido,
     asignar_ticket,
@@ -125,7 +126,13 @@ def registrar_respuesta_en_ticket(
     response_model=TicketDetalleResponse,
 )
 def escalar_ticket_por_id(ticket_id: str, db: Session = Depends(get_db)):
-    ticket = escalar_ticket(db, ticket_id)
+    try:
+        ticket = escalar_ticket(db, ticket_id)
+    except EstadoNoPermiteEscalar:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Solo se puede escalar un ticket en estado En proceso.",
+        )
     if ticket is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
