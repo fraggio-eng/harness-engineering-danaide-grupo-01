@@ -13,6 +13,7 @@ from app.services import (
     asignar_ticket,
     cerrar_ticket,
     consultar_ticket,
+    escalar_ticket,
     listar_tickets,
     registrar_ticket,
     responder_ticket,
@@ -117,6 +118,20 @@ def registrar_respuesta_en_ticket(
             detail="El ticket consultado no existe.",
         )
     return respuesta
+
+
+@app.post(
+    "/tickets/{ticket_id}/escalamiento",
+    response_model=TicketDetalleResponse,
+)
+def escalar_ticket_por_id(ticket_id: str, db: Session = Depends(get_db)):
+    ticket = escalar_ticket(db, ticket_id)
+    if ticket is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="El ticket consultado no existe.",
+        )
+    return ticket
 
 
 @app.post(

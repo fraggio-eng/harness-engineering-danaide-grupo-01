@@ -78,6 +78,11 @@ def cerrar_ticket(db: Session, ticket_id: str) -> Ticket | None:
     return ticket
 
 
+def escalar_ticket(db: Session, ticket_id: str) -> Ticket | None:
+    """Escala un ticket al nivel siguiente. Devuelve None si no existe."""
+    return obtener_ticket_por_id_en_bd(db, ticket_id)
+
+
 def listar_tickets(
     db: Session,
     estado: str | None = None,
