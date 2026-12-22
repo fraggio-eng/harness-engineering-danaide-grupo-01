@@ -98,3 +98,39 @@ def test_r5_escalar_sube_un_nivel(client, db_session):
         assert response.status_code == 200
         db_session.expire_all()
         assert db_session.scalar(consulta).nivel == nivel_esperado
+
+
+def test_r6_escalar_pasa_a_derivado_sin_asignacion_ni_otros_cambios(client, db_session):
+    creado = client.post("/tickets", json=payload_ticket("Alta")).json()
+    url = f"/tickets/{creado['id']}"
+    client.post(f"{url}/asignacion", json={"asignacion": "Operador Ejemplo"})
+    client.post(f"{url}/respuestas", json={"texto": "Revisamos el acceso."})
+    client.post(f"{url}/respuestas", json={"texto": "Reiniciamos la VPN."})
+    consulta = select(Ticket).where(Ticket.id == creado["id"])
+    cambian = {"estado", "asignacion", "nivel"}
+    columnas = [c.key for c in Ticket.__table__.columns if c.key not in cambian]
+    db_session.expire_all()
+    ticket = db_session.scalar(consulta)
+    base_antes = {columna: getattr(ticket, columna) for columna in columnas}
+    assert base_antes["primera_respuesta_en"] is not None
+    assert base_antes["sla_primera_respuesta_vence_en"] is not None
+    assert base_antes["sla_resolucion_vence_en"] is not None
+    detalle_antes = client.get(url).json()
+
+    response = client.post(f"{url}/escalamiento")
+
+    assert response.status_code == 200
+    escalado = response.json()
+    assert escalado["estado"] == "Derivado"
+    assert escalado["asignacion"] is None
+    assert escalado["respuestas"] == [
+        {"texto": "Revisamos el acceso."},
+        {"texto": "Reiniciamos la VPN."},
+    ]
+    for campo in detalle_antes.keys() - cambian:
+        assert escalado[campo] == detalle_antes[campo], campo
+    db_session.expire_all()
+    ticket = db_session.scalar(consulta)
+    assert (ticket.estado, ticket.asignacion) == ("Derivado", None)
+    assert {columna: getattr(ticket, columna) for columna in columnas} == base_antes
+    assert [r.texto for r in ticket.respuestas] == ["Revisamos el acceso.", "Reiniciamos la VPN."]

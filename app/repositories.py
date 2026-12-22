@@ -88,14 +88,14 @@ def cerrar_ticket_en_bd(db: Session, ticket_id: str) -> int:
 
 
 def escalar_ticket_en_bd(db: Session, ticket_id: str) -> int:
-    """Sube un nivel el ticket, solo si sigue En proceso y por debajo del nivel 3, en un solo UPDATE.
+    """Sube un nivel el ticket, lo pasa a Derivado y vacía la asignación, solo si sigue En proceso y por debajo del nivel 3, en un solo UPDATE.
 
     Devuelve las filas cambiadas.
     """
     resultado = db.execute(
         update(Ticket)
         .where(Ticket.id == ticket_id, Ticket.estado == "En proceso", Ticket.nivel < 3)
-        .values(nivel=Ticket.nivel + 1)
+        .values(nivel=Ticket.nivel + 1, estado="Derivado", asignacion=None)
     )
     db.commit()
     return resultado.rowcount
