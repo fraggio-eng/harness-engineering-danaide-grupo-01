@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from sqlalchemy import select
 
-from app.models import Ticket
+from app.models import Respuesta, Ticket
 from app.repositories import revisar_sla_en_bd
 
 AHORA = datetime.now(timezone.utc)
@@ -152,6 +152,37 @@ def test_r5_primera_marca_sube_un_solo_nivel(client, db_session, estado, nivel):
 
     assert leer(db_session, un_sla).nivel == nivel + 1
     assert leer(db_session, los_dos).nivel == nivel + 1
+
+
+def test_r6_primera_marca_pasa_a_derivado_sin_asignacion_ni_otros_cambios(client, db_session):
+    textos = ["Revisamos el acceso.", "Reiniciamos la conexión."]
+    ids = {}
+    for estado, asignacion in (("Abierto", None), ("En proceso", "Operador Ejemplo"), ("Derivado", None)):
+        ids[estado] = sembrar(
+            db_session,
+            estado=estado,
+            asignacion=asignacion,
+            sla_primera_respuesta_vence_en=PASADO,
+            primera_respuesta_en=PASADO - timedelta(minutes=5),
+            sla_resolucion_vence_en=PASADO,
+        )
+        for texto in textos:
+            db_session.add(Respuesta(ticket_id=ids[estado], texto=texto))
+        db_session.commit()
+    antes = {estado: foto(db_session, ticket_id) for estado, ticket_id in ids.items()}
+
+    revisar(client)
+
+    for estado, ticket_id in ids.items():
+        esperado = {
+            **antes[estado],
+            "estado": "Derivado",
+            "asignacion": None,
+            "nivel": 2,
+            "sla_resolucion_vencida": True,
+        }
+        assert foto(db_session, ticket_id) == esperado, estado
+        assert [r.texto for r in leer(db_session, ticket_id).respuestas] == textos, estado
 
 
 def test_r11_consultar_devuelve_las_dos_marcas(client, db_session):

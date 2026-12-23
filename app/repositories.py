@@ -10,6 +10,9 @@ from app.sla import calcular_vencimientos
 CLIENTE_ANONIMO = "Cliente anónimo"
 """Valor fijo que reemplaza al cliente cuando el ticket se cierra (MDA-3 R7)."""
 
+VALORES_ESCALAMIENTO = {"nivel": Ticket.nivel + 1, "estado": "Derivado", "asignacion": None}
+"""Lo que escribe un escalamiento, manual (MDA-5 R5 y R6) o por SLA vencido (MDA-6 R5 y R6)."""
+
 
 def crear_ticket_en_bd(db: Session, datos: TicketCreate) -> Ticket:
     """Persiste un nuevo ticket con valores iniciales de MDA-1 y sus vencimientos de SLA (MDA-4).
@@ -100,7 +103,7 @@ def escalar_ticket_en_bd(db: Session, ticket_id: str) -> int:
     resultado = db.execute(
         update(Ticket)
         .where(Ticket.id == ticket_id, Ticket.estado == "En proceso", Ticket.nivel < 3)
-        .values(nivel=Ticket.nivel + 1, estado="Derivado", asignacion=None)
+        .values(**VALORES_ESCALAMIENTO)
     )
     db.commit()
     return resultado.rowcount
@@ -118,7 +121,7 @@ def revisar_sla_en_bd(db: Session, ahora: datetime) -> None:
         .values(
             sla_primera_respuesta_vencida=case((primera_vencida, True), else_=False),
             sla_resolucion_vencida=case((resolucion_vencida, True), else_=False),
-            nivel=Ticket.nivel + 1,
+            **VALORES_ESCALAMIENTO,
         ),
         execution_options={"synchronize_session": False},
     )
