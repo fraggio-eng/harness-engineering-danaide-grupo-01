@@ -4,7 +4,7 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db import get_db, init_db
-from app.schemas import RespuestaCreate, RespuestaResponse, TicketAsignacion, TicketCreate, TicketDetalleResponse, TicketResumenResponse
+from app.schemas import RespuestaCreate, RespuestaResponse, RevisionSlaResponse, TicketAsignacion, TicketCreate, TicketDetalleResponse, TicketResumenResponse
 from app.services import (
     EstadoNoPermiteAsignar,
     EstadoNoPermiteCerrar,
@@ -79,10 +79,12 @@ def obtener_ticket(ticket_id: str, db: Session = Depends(get_db)):
     return ticket
 
 
-@app.post("/tickets/revision-sla")
+@app.post(
+    "/tickets/revision-sla",
+    response_model=RevisionSlaResponse,
+)
 def revisar_sla_de_tickets(db: Session = Depends(get_db)):
-    revisar_sla(db)
-    return {}
+    return revisar_sla(db)
 
 
 @app.post(

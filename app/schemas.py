@@ -94,6 +94,13 @@ class TicketDetalleResponse(BaseModel):
     respuestas: list[RespuestaResponse]
 
 
+class RevisionSlaResponse(BaseModel):
+    """Esquema de salida de la revisión de SLA (MDA-6 R12)."""
+
+    marcados: int
+    escalados: int
+
+
 class TicketResumenResponse(BaseModel):
     """Esquema de salida para cada ítem del listado de tickets (R9 + id; MDA-5 R9)."""
 

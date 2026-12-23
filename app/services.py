@@ -18,6 +18,7 @@ from app.schemas import (
     NIVELES_VALIDOS,
     PRIORIDADES_VALIDAS,
     RespuestaCreate,
+    RevisionSlaResponse,
     TicketAsignacion,
     TicketCreate,
 )
@@ -114,9 +115,10 @@ def escalar_ticket(db: Session, ticket_id: str) -> Ticket | None:
     return ticket
 
 
-def revisar_sla(db: Session) -> None:
+def revisar_sla(db: Session) -> RevisionSlaResponse:
     """Revisa los vencimientos de SLA de todos los tickets con un único instante de referencia (MDA-6)."""
-    revisar_sla_en_bd(db, datetime.now(timezone.utc))
+    marcados, escalados = revisar_sla_en_bd(db, datetime.now(timezone.utc))
+    return RevisionSlaResponse(marcados=marcados, escalados=escalados)
 
 
 def listar_tickets(

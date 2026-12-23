@@ -109,8 +109,14 @@ def escalar_ticket_en_bd(db: Session, ticket_id: str) -> int:
     return resultado.rowcount
 
 
-def revisar_sla_en_bd(db: Session, ahora: datetime) -> None:
-    """Marca los SLA vencidos a la fecha `ahora` (MDA-6)."""
+def revisar_sla_en_bd(db: Session, ahora: datetime) -> tuple[int, int]:
+    """Marca los SLA vencidos a la fecha `ahora` y escala los tickets que reciben su primera marca (MDA-6).
+
+    Un UPDATE marca y escala en la misma sentencia; el otro, con la condición opuesta, solo marca. Los dos
+    van en una sola transacción: un ticket nunca queda marcado y sin escalar.
+
+    Devuelve cuántos tickets recibieron una marca nueva y cuántos se escalaron.
+    """
     primera_vencida = and_(
         Ticket.sla_primera_respuesta_vence_en < ahora, Ticket.primera_respuesta_en.is_(None)
     )
@@ -137,10 +143,11 @@ def revisar_sla_en_bd(db: Session, ahora: datetime) -> None:
         )
         .execution_options(synchronize_session=False)
     )
-    db.execute(marcar.where(escalable).values(**VALORES_ESCALAMIENTO))
-    db.execute(marcar.where(not_(escalable)))
+    escalados = db.execute(marcar.where(escalable).values(**VALORES_ESCALAMIENTO)).rowcount
+    solo_marcados = db.execute(marcar.where(not_(escalable))).rowcount
     db.commit()
     db.expire_all()
+    return escalados + solo_marcados, escalados
 
 
 def listar_tickets_ordenados_en_bd(

@@ -296,3 +296,20 @@ def test_r11_consultar_devuelve_las_dos_marcas(client, db_session):
     for item in client.get("/tickets").json():
         for marca in MARCAS:
             assert marca not in item
+
+
+def test_r12_revision_devuelve_marcados_y_escalados(client, db_session):
+    assert revisar(client) == {"marcados": 0, "escalados": 0}
+
+    sembrar(db_session, sla_primera_respuesta_vence_en=PASADO, sla_resolucion_vence_en=PASADO)
+    sembrar(db_session, estado="En proceso", asignacion="Operador Ejemplo", sla_resolucion_vence_en=PASADO)
+    sembrar(db_session, nivel=3, sla_primera_respuesta_vence_en=PASADO)
+    sembrar(db_session, estado="Bloqueado", sla_primera_respuesta_vence_en=PASADO)
+    sembrar(db_session, estado="Cerrado", sla_primera_respuesta_vence_en=PASADO)
+    sembrar(db_session)
+
+    # Un cuerpo en el pedido se ignora.
+    response = client.post("/tickets/revision-sla", json={"nivel": 3})
+    assert response.status_code == 200
+    assert response.json() == {"marcados": 4, "escalados": 2}
+    assert revisar(client) == {"marcados": 0, "escalados": 0}
