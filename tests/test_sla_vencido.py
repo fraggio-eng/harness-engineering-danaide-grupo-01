@@ -313,3 +313,26 @@ def test_r12_revision_devuelve_marcados_y_escalados(client, db_session):
     assert response.status_code == 200
     assert response.json() == {"marcados": 4, "escalados": 2}
     assert revisar(client) == {"marcados": 0, "escalados": 0}
+
+
+def test_r12_revision_cuenta_la_segunda_marca_sin_escalar(client, db_session):
+    ticket_id = sembrar(db_session, sla_primera_respuesta_vence_en=PASADO)
+    assert revisar(client) == {"marcados": 1, "escalados": 1}
+
+    cambiar(db_session, ticket_id, sla_resolucion_vence_en=PASADO)
+
+    assert revisar(client) == {"marcados": 1, "escalados": 0}
+
+
+def test_escalar_a_mano_un_ticket_ya_marcado(client, db_session):
+    """S6: la primera marca llegó en Bloqueado; el escalamiento manual sigue disponible y conserva la marca."""
+    ticket_id = sembrar(db_session, estado="Bloqueado", sla_primera_respuesta_vence_en=PASADO)
+    revisar(client)
+    cambiar(db_session, ticket_id, estado="En proceso", asignacion="Operador Ejemplo")
+
+    response = client.post(f"/tickets/{ticket_id}/escalamiento")
+
+    assert response.status_code == 200
+    ticket = leer(db_session, ticket_id)
+    assert (ticket.estado, ticket.nivel, ticket.asignacion) == ("Derivado", 2, None)
+    assert marcas_en_bd(db_session, ticket_id) == (True, False)

@@ -66,4 +66,4 @@ En los ejemplos se usan datos inventados, como el cliente `ana.gomez@example.com
 
 ## Preguntas abiertas
 
-No quedan preguntas abiertas, sujeto a la confirmación de los supuestos S1 a S8. El R3 de MDA-5 suma una nota que remite a este spec, como se hizo con el R2 y el R10 de MDA-2.
+No quedan preguntas abiertas. El equipo confirmó los supuestos S1 a S8. El R3 de MDA-5 suma una nota que remite a este spec, como se hizo con el R2 y el R10 de MDA-2.
