@@ -6,11 +6,13 @@ from app.repositories import (
     cerrar_ticket_en_bd,
     crear_respuesta_en_bd,
     crear_ticket_en_bd,
+    escalar_ticket_en_bd,
     listar_tickets_ordenados_en_bd,
     obtener_ticket_por_id_en_bd,
 )
 from app.schemas import (
     ESTADOS_VALIDOS,
+    NIVELES_VALIDOS,
     PRIORIDADES_VALIDAS,
     RespuestaCreate,
     TicketAsignacion,
@@ -30,6 +32,14 @@ class EstadoNoPermiteCerrar(Exception):
     """El ticket existe, pero su estado no permite cerrarlo."""
 
 
+class EstadoNoPermiteEscalar(Exception):
+    """El ticket existe, pero su estado no permite escalarlo."""
+
+
+class NivelNoPermiteEscalar(Exception):
+    """El ticket está En proceso, pero ya está en el nivel 3."""
+
+
 class FiltroInvalido(Exception):
     """Un filtro del listado está fuera de catálogo o vacío después de recortar."""
 
@@ -45,13 +55,17 @@ def consultar_ticket(db: Session, ticket_id: str) -> Ticket | None:
 
 
 def asignar_ticket(db: Session, ticket_id: str, datos: TicketAsignacion) -> Ticket | None:
-    """Asigna una persona al ticket y lo pasa a En proceso. Devuelve None si no existe."""
-    ticket = obtener_ticket_por_id_en_bd(db, ticket_id)
-    if ticket is None:
-        return None
-    if ticket.estado != "Abierto":
+    """Asigna una persona al ticket y lo pasa a En proceso con una actualización condicional, solo si sigue Abierto o Derivado.
+
+    Devuelve None si no existe y levanta EstadoNoPermiteAsignar si existe en otro estado.
+    """
+    if asignar_ticket_en_bd(db, ticket_id, datos.asignacion) == 0:
+        if obtener_ticket_por_id_en_bd(db, ticket_id) is None:
+            return None
         raise EstadoNoPermiteAsignar
-    return asignar_ticket_en_bd(db, ticket, datos.asignacion)
+    ticket = obtener_ticket_por_id_en_bd(db, ticket_id)
+    db.refresh(ticket)
+    return ticket
 
 
 def responder_ticket(db: Session, ticket_id: str, datos: RespuestaCreate) -> Respuesta | None:
@@ -78,24 +92,52 @@ def cerrar_ticket(db: Session, ticket_id: str) -> Ticket | None:
     return ticket
 
 
+def escalar_ticket(db: Session, ticket_id: str) -> Ticket | None:
+    """Escala un ticket al nivel siguiente con una actualización condicional, solo si sigue En proceso y por debajo del nivel 3.
+
+    Devuelve None si no existe. Levanta EstadoNoPermiteEscalar si existe en otro estado y
+    NivelNoPermiteEscalar si ya está en el nivel 3.
+    """
+    filas = escalar_ticket_en_bd(db, ticket_id)
+    ticket = obtener_ticket_por_id_en_bd(db, ticket_id)
+    if ticket is None:
+        return None
+    db.refresh(ticket)
+    if filas == 0:
+        if ticket.estado == "En proceso" and ticket.nivel == 3:
+            raise NivelNoPermiteEscalar
+        # También si lo asignaron después del UPDATE: al escalar no estaba En proceso.
+        raise EstadoNoPermiteEscalar
+    return ticket
+
+
 def listar_tickets(
     db: Session,
     estado: str | None = None,
     prioridad: str | None = None,
     cliente: str | None = None,
+    nivel: str | None = None,
 ) -> list[Ticket]:
     """Devuelve los tickets ordenados por prioridad y antigüedad, filtrados por los valores informados (recortados)."""
 
     def recortar(valor: str | None) -> str | None:
         return valor.strip() if valor is not None else None
 
-    estado, prioridad, cliente = recortar(estado), recortar(prioridad), recortar(cliente)
+    estado, prioridad, cliente, nivel = recortar(estado), recortar(prioridad), recortar(cliente), recortar(nivel)
     if estado is not None and estado not in ESTADOS_VALIDOS:
         raise FiltroInvalido("El estado informado no es válido.")
     if prioridad is not None and prioridad not in PRIORIDADES_VALIDAS:
         raise FiltroInvalido("La prioridad informada no es válida.")
     if cliente == "":
         raise FiltroInvalido("El cliente informado no puede estar vacío.")
-    return listar_tickets_ordenados_en_bd(db, estado=estado, prioridad=prioridad, cliente=cliente)
+    if nivel is not None and nivel not in NIVELES_VALIDOS:
+        raise FiltroInvalido("El nivel informado no es válido.")
+    return listar_tickets_ordenados_en_bd(
+        db,
+        estado=estado,
+        prioridad=prioridad,
+        cliente=cliente,
+        nivel=int(nivel) if nivel is not None else None,
+    )
 
 

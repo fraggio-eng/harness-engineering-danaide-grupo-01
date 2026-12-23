@@ -8,10 +8,10 @@ La fase en curso es la primera casilla sin marcar.
 - [x] 2 · [MDA-2](../README.md#historias-cargadas-en-jira) Asignar y responder tickets → [spec](002-asignar-responder/spec.md)
 - [x] 3 · [MDA-3](../README.md#historias-cargadas-en-jira) Cerrar tickets → [spec](003-cerrar/spec.md)
 - [x] 4 · [MDA-4](../README.md#historias-cargadas-en-jira) SLA por prioridad: vencimientos de primera respuesta y de resolución → [spec](004-sla/spec.md)
-- [ ] 5 · [MDA-5](../README.md#historias-cargadas-en-jira) Escalar de nivel (1, 2 y 3)
+- [x] 5 · [MDA-5](../README.md#historias-cargadas-en-jira) Escalar de nivel (1, 2 y 3) → [spec](005-escalar/spec.md)
 - [ ] 6 · [MDA-6](../README.md#historias-cargadas-en-jira) SLA vencido: marcar el ticket y escalarlo
 - [ ] 7 · [MDA-7](../README.md#historias-cargadas-en-jira) Reportes para operaciones: abiertos por nivel y cumplimiento de SLA
-- [ ] 8 · MDA-8 Concurrencia en asignar y responder: pasar al patrón de actualización condicional del cierre (detectado al asignar, responder y cerrar)
+- [ ] 8 · MDA-8 Concurrencia en responder: pasar al patrón de actualización condicional del cierre (detectado al responder)
 
 ## Decisiones que viajan con las fases
 

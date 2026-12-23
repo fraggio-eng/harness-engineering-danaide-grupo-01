@@ -37,13 +37,18 @@ def obtener_ticket_por_id_en_bd(db: Session, ticket_id: str) -> Ticket | None:
     return db.scalar(select(Ticket).where(Ticket.id == ticket_id))
 
 
-def asignar_ticket_en_bd(db: Session, ticket: Ticket, asignacion: str) -> Ticket:
-    """Guarda la persona asignada y pasa el ticket a En proceso."""
-    ticket.asignacion = asignacion
-    ticket.estado = "En proceso"
+def asignar_ticket_en_bd(db: Session, ticket_id: str, asignacion: str) -> int:
+    """Guarda la persona asignada y pasa el ticket a En proceso, solo si sigue Abierto o Derivado, en un solo UPDATE.
+
+    Devuelve las filas cambiadas.
+    """
+    resultado = db.execute(
+        update(Ticket)
+        .where(Ticket.id == ticket_id, Ticket.estado.in_(("Abierto", "Derivado")))
+        .values(asignacion=asignacion, estado="En proceso")
+    )
     db.commit()
-    db.refresh(ticket)
-    return ticket
+    return resultado.rowcount
 
 
 def crear_respuesta_en_bd(db: Session, ticket: Ticket, texto: str) -> Respuesta:
@@ -87,11 +92,26 @@ def cerrar_ticket_en_bd(db: Session, ticket_id: str) -> int:
     return resultado.rowcount
 
 
+def escalar_ticket_en_bd(db: Session, ticket_id: str) -> int:
+    """Sube un nivel el ticket, lo pasa a Derivado y vacía la asignación, solo si sigue En proceso y por debajo del nivel 3, en un solo UPDATE.
+
+    Devuelve las filas cambiadas.
+    """
+    resultado = db.execute(
+        update(Ticket)
+        .where(Ticket.id == ticket_id, Ticket.estado == "En proceso", Ticket.nivel < 3)
+        .values(nivel=Ticket.nivel + 1, estado="Derivado", asignacion=None)
+    )
+    db.commit()
+    return resultado.rowcount
+
+
 def listar_tickets_ordenados_en_bd(
     db: Session,
     estado: str | None = None,
     prioridad: str | None = None,
     cliente: str | None = None,
+    nivel: int | None = None,
 ) -> list[Ticket]:
     """Lista los tickets por prioridad (Crítica→Baja) y luego del más antiguo al más reciente.
 
@@ -109,6 +129,8 @@ def listar_tickets_ordenados_en_bd(
         stmt = stmt.where(Ticket.prioridad == prioridad)
     if cliente is not None:
         stmt = stmt.where(Ticket.cliente == cliente)
+    if nivel is not None:
+        stmt = stmt.where(Ticket.nivel == nivel)
     stmt = stmt.order_by(orden_prioridad, Ticket.fecha_creacion.asc(), Ticket.seq.asc())
     return list(db.scalars(stmt).all())
 

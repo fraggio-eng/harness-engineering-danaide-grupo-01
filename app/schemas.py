@@ -6,6 +6,8 @@ from pydantic import BaseModel, ConfigDict, StrictStr, field_validator
 PRIORIDADES_VALIDAS = ("Crítica", "Alta", "Media", "Baja")
 PrioridadTicket = Literal["Crítica", "Alta", "Media", "Baja"]
 ESTADOS_VALIDOS = ("Abierto", "En proceso", "Derivado", "Bloqueado", "Cerrado")
+NIVELES_VALIDOS = ("1", "2", "3")
+"""Valores del filtro por nivel, como texto: así llegan en el listado (MDA-5 R11)."""
 
 
 class TicketCreate(BaseModel):
@@ -69,7 +71,7 @@ class RespuestaResponse(BaseModel):
 
 
 class TicketDetalleResponse(BaseModel):
-    """Esquema de salida al crear o consultar un ticket por ID (R3, R4, R7; MDA-2 R9; MDA-3 R6; MDA-4 R3)."""
+    """Esquema de salida al crear o consultar un ticket por ID (R3, R4, R7; MDA-2 R9; MDA-3 R6; MDA-4 R3; MDA-5 R8)."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -81,6 +83,7 @@ class TicketDetalleResponse(BaseModel):
     descripcion: str
     estado: str
     asignacion: str | None
+    nivel: int
     fecha_creacion: datetime
     fecha_cierre: datetime | None
     sla_primera_respuesta_vence_en: datetime | None
@@ -90,7 +93,7 @@ class TicketDetalleResponse(BaseModel):
 
 
 class TicketResumenResponse(BaseModel):
-    """Esquema de salida para cada ítem del listado de tickets (R9 + id)."""
+    """Esquema de salida para cada ítem del listado de tickets (R9 + id; MDA-5 R9)."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -101,4 +104,5 @@ class TicketResumenResponse(BaseModel):
     prioridad: PrioridadTicket
     asignacion: str | None
     estado: str
+    nivel: int
 

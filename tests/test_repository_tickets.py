@@ -124,3 +124,81 @@ def test_cierre_condicional_no_pisa_otro_estado(tmp_path):
     with SessionLocal() as lectura:
         assert lectura.scalar(select(Ticket.estado).where(Ticket.id == ticket_id)) == "Bloqueado"
     engine.dispose()
+
+
+def test_escalamiento_condicional_no_pisa_otro_estado(tmp_path):
+    from sqlalchemy import select
+    from app.db import Base, create_engine_for_url, create_session_factory
+    from app.models import Ticket
+    from app.repositories import escalar_ticket_en_bd
+
+    db_url = f"sqlite:///{tmp_path / 'test_escalamiento.db'}"
+    engine = create_engine_for_url(db_url)
+    Base.metadata.create_all(bind=engine)
+    SessionLocal = create_session_factory(engine)
+
+    with SessionLocal() as sesion_escalamiento:
+        ticket = Ticket(
+            cliente="ana.gomez@example.com",
+            titulo="Sin acceso a la VPN",
+            categoria="Redes",
+            prioridad="Media",
+            descripcion="La conexión se corta al iniciar sesión.",
+            estado="En proceso",
+            asignacion="Operador Ejemplo",
+        )
+        sesion_escalamiento.add(ticket)
+        sesion_escalamiento.commit()
+        ticket_id = ticket.id
+
+        with SessionLocal() as otra_sesion:
+            otro = otra_sesion.scalar(select(Ticket).where(Ticket.id == ticket_id))
+            otro.estado = "Bloqueado"
+            otra_sesion.commit()
+
+        filas = escalar_ticket_en_bd(sesion_escalamiento, ticket_id)
+
+        assert filas == 0
+
+    with SessionLocal() as lectura:
+        guardado = lectura.scalar(select(Ticket).where(Ticket.id == ticket_id))
+        assert (guardado.estado, guardado.nivel) == ("Bloqueado", 1)
+    engine.dispose()
+
+
+def test_asignacion_condicional_no_pisa_otro_estado(tmp_path):
+    from sqlalchemy import select
+    from app.db import Base, create_engine_for_url, create_session_factory
+    from app.models import Ticket
+    from app.repositories import asignar_ticket_en_bd
+
+    db_url = f"sqlite:///{tmp_path / 'test_asignacion.db'}"
+    engine = create_engine_for_url(db_url)
+    Base.metadata.create_all(bind=engine)
+    SessionLocal = create_session_factory(engine)
+
+    with SessionLocal() as sesion_asignacion:
+        ticket = Ticket(
+            cliente="ana.gomez@example.com",
+            titulo="Sin acceso a la VPN",
+            categoria="Redes",
+            prioridad="Media",
+            descripcion="La conexión se corta al iniciar sesión.",
+        )
+        sesion_asignacion.add(ticket)
+        sesion_asignacion.commit()
+        ticket_id = ticket.id
+
+        with SessionLocal() as otra_sesion:
+            otro = otra_sesion.scalar(select(Ticket).where(Ticket.id == ticket_id))
+            otro.estado = "Bloqueado"
+            otra_sesion.commit()
+
+        filas = asignar_ticket_en_bd(sesion_asignacion, ticket_id, "Operador Ejemplo")
+
+        assert filas == 0
+
+    with SessionLocal() as lectura:
+        guardado = lectura.scalar(select(Ticket).where(Ticket.id == ticket_id))
+        assert (guardado.estado, guardado.asignacion) == ("Bloqueado", None)
+    engine.dispose()
