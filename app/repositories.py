@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import case, select, update
+from sqlalchemy import and_, case, select, update
 from sqlalchemy.orm import Session
 
 from app.models import Respuesta, Ticket
@@ -108,8 +108,11 @@ def escalar_ticket_en_bd(db: Session, ticket_id: str) -> int:
 
 def revisar_sla_en_bd(db: Session, ahora: datetime) -> None:
     """Marca los SLA vencidos a la fecha `ahora` (MDA-6)."""
+    primera_vencida = and_(
+        Ticket.sla_primera_respuesta_vence_en < ahora, Ticket.primera_respuesta_en.is_(None)
+    )
     db.execute(
-        update(Ticket).values(sla_primera_respuesta_vencida=True),
+        update(Ticket).where(primera_vencida).values(sla_primera_respuesta_vencida=True),
         execution_options={"synchronize_session": False},
     )
     db.commit()

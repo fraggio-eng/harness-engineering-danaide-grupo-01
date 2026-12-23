@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 
 from app.models import Ticket
+from app.repositories import revisar_sla_en_bd
 
 AHORA = datetime.now(timezone.utc)
 PASADO = AHORA - timedelta(hours=1)
@@ -56,6 +57,47 @@ def test_r1_revision_marca_primera_respuesta_vencida(client, db_session):
 
     for ticket_id in (abierto, en_proceso):
         assert marcas_en_bd(db_session, ticket_id) == (True, False)
+
+
+def foto(db_session, ticket_id):
+    """Todas las columnas del ticket, para comparar antes y después."""
+    ticket = leer(db_session, ticket_id)
+    return {columna.key: getattr(ticket, columna.key) for columna in Ticket.__table__.columns}
+
+
+def test_r3_revision_no_toca_tickets_sin_sla_vencido(client, db_session):
+    casos = {
+        "en plazo": sembrar(db_session),
+        "respondido a tiempo": sembrar(
+            db_session,
+            estado="En proceso",
+            asignacion="Operador Ejemplo",
+            sla_primera_respuesta_vence_en=PASADO,
+            primera_respuesta_en=PASADO - timedelta(minutes=5),
+        ),
+        "respondido tarde sin marca (S3)": sembrar(
+            db_session,
+            estado="En proceso",
+            asignacion="Operador Ejemplo",
+            sla_primera_respuesta_vence_en=PASADO,
+            primera_respuesta_en=PASADO + timedelta(minutes=5),
+        ),
+        "sin vencimientos (S8)": sembrar(
+            db_session, sla_primera_respuesta_vence_en=None, sla_resolucion_vence_en=None
+        ),
+    }
+    antes = {caso: foto(db_session, ticket_id) for caso, ticket_id in casos.items()}
+
+    revisar(client)
+
+    for caso, ticket_id in casos.items():
+        assert foto(db_session, ticket_id) == antes[caso], caso
+
+    # S1: en el instante exacto del vencimiento todavía no está vencido.
+    justo = sembrar(db_session, sla_primera_respuesta_vence_en=AHORA, sla_resolucion_vence_en=AHORA)
+    antes_justo = foto(db_session, justo)
+    revisar_sla_en_bd(db_session, AHORA)
+    assert foto(db_session, justo) == antes_justo
 
 
 def test_r11_consultar_devuelve_las_dos_marcas(client, db_session):
