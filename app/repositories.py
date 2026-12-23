@@ -118,6 +118,7 @@ def revisar_sla_en_bd(db: Session, ahora: datetime) -> None:
         .values(
             sla_primera_respuesta_vencida=case((primera_vencida, True), else_=False),
             sla_resolucion_vencida=case((resolucion_vencida, True), else_=False),
+            nivel=Ticket.nivel + 1,
         ),
         execution_options={"synchronize_session": False},
     )

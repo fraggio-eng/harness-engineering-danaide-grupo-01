@@ -1,6 +1,7 @@
 """MDA-6: SLA vencido (specs/006-sla-vencido/spec.md)."""
 from datetime import datetime, timedelta, timezone
 
+import pytest
 from sqlalchemy import select
 
 from app.models import Ticket
@@ -133,6 +134,24 @@ def test_r4_revision_no_toca_tickets_cerrados(client, db_session):
     revisar(client)
 
     assert foto(db_session, cerrado) == antes
+
+
+@pytest.mark.parametrize("nivel", [1, 2])
+@pytest.mark.parametrize("estado", ["Abierto", "En proceso", "Derivado"])
+def test_r5_primera_marca_sube_un_solo_nivel(client, db_session, estado, nivel):
+    un_sla = sembrar(db_session, estado=estado, nivel=nivel, sla_primera_respuesta_vence_en=PASADO)
+    los_dos = sembrar(
+        db_session,
+        estado=estado,
+        nivel=nivel,
+        sla_primera_respuesta_vence_en=PASADO,
+        sla_resolucion_vence_en=PASADO,
+    )
+
+    revisar(client)
+
+    assert leer(db_session, un_sla).nivel == nivel + 1
+    assert leer(db_session, los_dos).nivel == nivel + 1
 
 
 def test_r11_consultar_devuelve_las_dos_marcas(client, db_session):
