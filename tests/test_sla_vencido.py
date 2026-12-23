@@ -59,6 +59,25 @@ def test_r1_revision_marca_primera_respuesta_vencida(client, db_session):
         assert marcas_en_bd(db_session, ticket_id) == (True, False)
 
 
+def test_r2_revision_marca_resolucion_vencida_por_separado(client, db_session):
+    solo_primera = sembrar(db_session, sla_primera_respuesta_vence_en=PASADO)
+    solo_resolucion = sembrar(
+        db_session,
+        estado="En proceso",
+        asignacion="Operador Ejemplo",
+        sla_primera_respuesta_vence_en=PASADO,
+        primera_respuesta_en=PASADO - timedelta(minutes=5),
+        sla_resolucion_vence_en=PASADO,
+    )
+    las_dos = sembrar(db_session, sla_primera_respuesta_vence_en=PASADO, sla_resolucion_vence_en=PASADO)
+
+    revisar(client)
+
+    assert marcas_en_bd(db_session, solo_primera) == (True, False)
+    assert marcas_en_bd(db_session, solo_resolucion) == (False, True)
+    assert marcas_en_bd(db_session, las_dos) == (True, True)
+
+
 def foto(db_session, ticket_id):
     """Todas las columnas del ticket, para comparar antes y después."""
     ticket = leer(db_session, ticket_id)
