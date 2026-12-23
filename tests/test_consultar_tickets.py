@@ -28,6 +28,8 @@ def test_r7_consultar_existente_devuelve_detalle(client):
         "sla_primera_respuesta_vence_en": creado["sla_primera_respuesta_vence_en"],
         "sla_resolucion_vence_en": creado["sla_resolucion_vence_en"],
         "primera_respuesta_en": None,
+        "sla_primera_respuesta_vencida": False,
+        "sla_resolucion_vencida": False,
         "prioridad": PAYLOAD_CONSULTA["prioridad"],
         "asignacion": None,
         "estado": "Abierto",
