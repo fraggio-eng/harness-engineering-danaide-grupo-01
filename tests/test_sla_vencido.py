@@ -119,6 +119,22 @@ def test_r3_revision_no_toca_tickets_sin_sla_vencido(client, db_session):
     assert foto(db_session, justo) == antes_justo
 
 
+def test_r4_revision_no_toca_tickets_cerrados(client, db_session):
+    cerrado = sembrar(
+        db_session,
+        estado="Cerrado",
+        asignacion="Operador Ejemplo",
+        fecha_cierre=AHORA,
+        sla_primera_respuesta_vence_en=PASADO,
+        sla_resolucion_vence_en=PASADO,
+    )
+    antes = foto(db_session, cerrado)
+
+    revisar(client)
+
+    assert foto(db_session, cerrado) == antes
+
+
 def test_r11_consultar_devuelve_las_dos_marcas(client, db_session):
     creado = client.post("/tickets", json=PAYLOAD).json()
     solo_primera = sembrar(db_session, sla_primera_respuesta_vencida=True)

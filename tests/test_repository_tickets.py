@@ -202,3 +202,43 @@ def test_asignacion_condicional_no_pisa_otro_estado(tmp_path):
         guardado = lectura.scalar(select(Ticket).where(Ticket.id == ticket_id))
         assert (guardado.estado, guardado.asignacion) == ("Bloqueado", None)
     engine.dispose()
+
+
+def test_revision_condicional_no_pisa_un_cierre(tmp_path):
+    from datetime import timedelta, timezone
+
+    from sqlalchemy import select
+    from app.db import Base, create_engine_for_url, create_session_factory
+    from app.models import Ticket
+    from app.repositories import cerrar_ticket_en_bd, revisar_sla_en_bd
+
+    db_url = f"sqlite:///{tmp_path / 'test_revision_cierre.db'}"
+    engine = create_engine_for_url(db_url)
+    Base.metadata.create_all(bind=engine)
+    SessionLocal = create_session_factory(engine)
+    ahora = datetime.now(timezone.utc)
+
+    with SessionLocal() as sesion_revision:
+        ticket = Ticket(
+            cliente="ana.gomez@example.com",
+            titulo="Sin acceso a la VPN",
+            categoria="Redes",
+            prioridad="Media",
+            descripcion="La conexión se corta al iniciar sesión.",
+            estado="En proceso",
+            asignacion="Operador Ejemplo",
+            sla_primera_respuesta_vence_en=ahora - timedelta(hours=1),
+        )
+        sesion_revision.add(ticket)
+        sesion_revision.commit()
+        ticket_id = ticket.id
+
+        with SessionLocal() as otra_sesion:
+            assert cerrar_ticket_en_bd(otra_sesion, ticket_id) == 1
+
+        revisar_sla_en_bd(sesion_revision, ahora)
+
+    with SessionLocal() as lectura:
+        guardado = lectura.scalar(select(Ticket).where(Ticket.id == ticket_id))
+        assert (guardado.estado, guardado.nivel, guardado.sla_primera_respuesta_vencida) == ("Cerrado", 1, False)
+    engine.dispose()

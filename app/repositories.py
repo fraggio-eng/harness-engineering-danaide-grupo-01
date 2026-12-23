@@ -114,7 +114,7 @@ def revisar_sla_en_bd(db: Session, ahora: datetime) -> None:
     resolucion_vencida = Ticket.sla_resolucion_vence_en < ahora
     db.execute(
         update(Ticket)
-        .where(or_(primera_vencida, resolucion_vencida))
+        .where(Ticket.estado != "Cerrado", or_(primera_vencida, resolucion_vencida))
         .values(
             sla_primera_respuesta_vencida=case((primera_vencida, True), else_=False),
             sla_resolucion_vencida=case((resolucion_vencida, True), else_=False),
