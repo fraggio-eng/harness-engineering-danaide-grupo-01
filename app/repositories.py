@@ -115,7 +115,7 @@ def revisar_sla_en_bd(db: Session, ahora: datetime) -> None:
         Ticket.sla_primera_respuesta_vence_en < ahora, Ticket.primera_respuesta_en.is_(None)
     )
     resolucion_vencida = Ticket.sla_resolucion_vence_en < ahora
-    escalable = Ticket.nivel < 3
+    escalable = and_(Ticket.estado.in_(("Abierto", "En proceso", "Derivado")), Ticket.nivel < 3)
     marcar = (
         update(Ticket)
         .where(Ticket.estado != "Cerrado", or_(primera_vencida, resolucion_vencida))

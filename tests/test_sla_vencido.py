@@ -203,6 +203,20 @@ def test_r7_nivel_3_solo_se_marca(client, db_session):
     assert_solo_se_marca(client, db_session, ids)
 
 
+def test_r8_bloqueado_solo_se_marca(client, db_session):
+    ids = [
+        sembrar(
+            db_session,
+            nivel=nivel,
+            estado="Bloqueado",
+            asignacion="Operador Ejemplo",
+            sla_primera_respuesta_vence_en=PASADO,
+        )
+        for nivel in (1, 2)
+    ]
+    assert_solo_se_marca(client, db_session, ids)
+
+
 def test_r11_consultar_devuelve_las_dos_marcas(client, db_session):
     creado = client.post("/tickets", json=PAYLOAD).json()
     solo_primera = sembrar(db_session, sla_primera_respuesta_vencida=True)
