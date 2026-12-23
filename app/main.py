@@ -4,7 +4,7 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db import get_db, init_db
-from app.schemas import RespuestaCreate, RespuestaResponse, TicketAsignacion, TicketCreate, TicketDetalleResponse, TicketResumenResponse
+from app.schemas import RespuestaCreate, RespuestaResponse, RevisionSlaResponse, TicketAsignacion, TicketCreate, TicketDetalleResponse, TicketResumenResponse
 from app.services import (
     EstadoNoPermiteAsignar,
     EstadoNoPermiteCerrar,
@@ -19,6 +19,7 @@ from app.services import (
     listar_tickets,
     registrar_ticket,
     responder_ticket,
+    revisar_sla,
 )
 
 
@@ -76,6 +77,14 @@ def obtener_ticket(ticket_id: str, db: Session = Depends(get_db)):
             detail="El ticket consultado no existe.",
         )
     return ticket
+
+
+@app.post(
+    "/tickets/revision-sla",
+    response_model=RevisionSlaResponse,
+)
+def revisar_sla_de_tickets(db: Session = Depends(get_db)):
+    return revisar_sla(db)
 
 
 @app.post(

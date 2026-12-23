@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import case, select, update
+from sqlalchemy import and_, case, not_, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.models import Respuesta, Ticket
@@ -9,6 +9,9 @@ from app.sla import calcular_vencimientos
 
 CLIENTE_ANONIMO = "Cliente anónimo"
 """Valor fijo que reemplaza al cliente cuando el ticket se cierra (MDA-3 R7)."""
+
+VALORES_ESCALAMIENTO = {"nivel": Ticket.nivel + 1, "estado": "Derivado", "asignacion": None}
+"""Lo que escribe un escalamiento, manual (MDA-5 R5 y R6) o por SLA vencido (MDA-6 R5 y R6)."""
 
 
 def crear_ticket_en_bd(db: Session, datos: TicketCreate) -> Ticket:
@@ -100,10 +103,51 @@ def escalar_ticket_en_bd(db: Session, ticket_id: str) -> int:
     resultado = db.execute(
         update(Ticket)
         .where(Ticket.id == ticket_id, Ticket.estado == "En proceso", Ticket.nivel < 3)
-        .values(nivel=Ticket.nivel + 1, estado="Derivado", asignacion=None)
+        .values(**VALORES_ESCALAMIENTO)
     )
     db.commit()
     return resultado.rowcount
+
+
+def revisar_sla_en_bd(db: Session, ahora: datetime) -> tuple[int, int]:
+    """Marca los SLA vencidos a la fecha `ahora` y escala los tickets que reciben su primera marca (MDA-6).
+
+    Un UPDATE marca y escala en la misma sentencia; el otro, con la condición opuesta, solo marca. Los dos
+    van en una sola transacción: un ticket nunca queda marcado y sin escalar.
+
+    Devuelve cuántos tickets recibieron una marca nueva y cuántos se escalaron.
+    """
+    primera_vencida = and_(
+        Ticket.sla_primera_respuesta_vence_en < ahora, Ticket.primera_respuesta_en.is_(None)
+    )
+    resolucion_vencida = Ticket.sla_resolucion_vence_en < ahora
+    sin_marca_primera = Ticket.sla_primera_respuesta_vencida.is_(False)
+    sin_marca_resolucion = Ticket.sla_resolucion_vencida.is_(False)
+    marca_nueva = or_(
+        and_(primera_vencida, sin_marca_primera), and_(resolucion_vencida, sin_marca_resolucion)
+    )
+    escalable = and_(
+        sin_marca_primera,
+        sin_marca_resolucion,
+        Ticket.estado.in_(("Abierto", "En proceso", "Derivado")),
+        Ticket.nivel < 3,
+    )
+    marcar = (
+        update(Ticket)
+        .where(Ticket.estado != "Cerrado", marca_nueva)
+        .values(
+            sla_primera_respuesta_vencida=case(
+                (primera_vencida, True), else_=Ticket.sla_primera_respuesta_vencida
+            ),
+            sla_resolucion_vencida=case((resolucion_vencida, True), else_=Ticket.sla_resolucion_vencida),
+        )
+        .execution_options(synchronize_session=False)
+    )
+    escalados = db.execute(marcar.where(escalable).values(**VALORES_ESCALAMIENTO)).rowcount
+    solo_marcados = db.execute(marcar.where(not_(escalable))).rowcount
+    db.commit()
+    db.expire_all()
+    return escalados + solo_marcados, escalados
 
 
 def listar_tickets_ordenados_en_bd(

@@ -29,7 +29,7 @@ En los ejemplos se usan datos inventados, como el cliente `ana.gomez@example.com
 
 - **R1.** CUANDO se crea un ticket, el sistema DEBE asignarle el nivel 1.
 - **R2.** SI se escala un identificador que no corresponde a ningún ticket, ENTONCES el sistema DEBE indicar que no existe.
-- **R3.** SI se escala un ticket que no está en estado En proceso, ENTONCES el sistema DEBE rechazar el escalamiento y dejar el ticket como estaba.
+- **R3.** SI se escala un ticket que no está en estado En proceso, ENTONCES el sistema DEBE rechazar el escalamiento y dejar el ticket como estaba. *Nota: desde MDA-6, la revisión de SLA también escala tickets Abiertos y Derivados (ver [specs/006-sla-vencido](../006-sla-vencido/spec.md), R5); el rechazo sigue vigente para el escalamiento manual.*
 - **R4.** SI se escala un ticket En proceso que ya está en nivel 3, ENTONCES el sistema DEBE rechazar el escalamiento y dejar el ticket como estaba.
 - **R5.** CUANDO se escala un ticket En proceso en nivel 1 o 2, el sistema DEBE subir su nivel en uno.
 - **R6.** CUANDO se escala un ticket En proceso en nivel 1 o 2, el sistema DEBE pasar el estado a Derivado y dejar la asignación vacía, sin cambiar las respuestas, los vencimientos de SLA, la fecha de primera respuesta ni los datos del alta.
