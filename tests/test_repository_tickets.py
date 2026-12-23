@@ -242,3 +242,59 @@ def test_revision_condicional_no_pisa_un_cierre(tmp_path):
         guardado = lectura.scalar(select(Ticket).where(Ticket.id == ticket_id))
         assert (guardado.estado, guardado.nivel, guardado.sla_primera_respuesta_vencida) == ("Cerrado", 1, False)
     engine.dispose()
+
+
+def test_revision_marca_y_escala_en_una_transaccion(tmp_path):
+    from datetime import timedelta, timezone
+
+    import pytest
+    from sqlalchemy import event, select
+    from app.db import Base, create_engine_for_url, create_session_factory
+    from app.models import Ticket
+    from app.repositories import revisar_sla_en_bd
+
+    db_url = f"sqlite:///{tmp_path / 'test_revision_transaccion.db'}"
+    engine = create_engine_for_url(db_url)
+    Base.metadata.create_all(bind=engine)
+    SessionLocal = create_session_factory(engine)
+    ahora = datetime.now(timezone.utc)
+
+    with SessionLocal() as sesion:
+        for nivel in (1, 3):
+            sesion.add(
+                Ticket(
+                    cliente="ana.gomez@example.com",
+                    titulo="Sin acceso a la VPN",
+                    categoria="Redes",
+                    prioridad="Media",
+                    descripcion="La conexión se corta al iniciar sesión.",
+                    nivel=nivel,
+                    sla_primera_respuesta_vence_en=ahora - timedelta(hours=1),
+                )
+            )
+        sesion.commit()
+
+    updates = []
+
+    def fallar_en_el_segundo_update(conn, cursor, statement, parameters, context, executemany):
+        if statement.startswith("UPDATE"):
+            updates.append(statement)
+            if len(updates) == 2:
+                raise RuntimeError("falla simulada en el segundo UPDATE")
+
+    event.listen(engine, "before_cursor_execute", fallar_en_el_segundo_update)
+    with pytest.raises(RuntimeError, match="falla simulada"), SessionLocal() as sesion_revision:
+        revisar_sla_en_bd(sesion_revision, ahora)
+    event.remove(engine, "before_cursor_execute", fallar_en_el_segundo_update)
+
+    def leer_tickets():
+        with SessionLocal() as lectura:
+            tickets = lectura.scalars(select(Ticket).order_by(Ticket.seq)).all()
+            return [(t.estado, t.nivel, t.sla_primera_respuesta_vencida) for t in tickets]
+
+    # No quedó nada del primer UPDATE, y la revisión se puede repetir.
+    assert leer_tickets() == [("Abierto", 1, False), ("Abierto", 3, False)]
+    with SessionLocal() as sesion_revision:
+        revisar_sla_en_bd(sesion_revision, ahora)
+    assert leer_tickets() == [("Derivado", 2, True), ("Abierto", 3, True)]
+    engine.dispose()

@@ -185,6 +185,24 @@ def test_r6_primera_marca_pasa_a_derivado_sin_asignacion_ni_otros_cambios(client
         assert [r.texto for r in leer(db_session, ticket_id).respuestas] == textos, estado
 
 
+def assert_solo_se_marca(client, db_session, ids):
+    """La revisión marca la primera respuesta de esos tickets y no cambia ninguna otra columna."""
+    antes = {ticket_id: foto(db_session, ticket_id) for ticket_id in ids}
+
+    revisar(client)
+
+    for ticket_id in ids:
+        assert foto(db_session, ticket_id) == {**antes[ticket_id], "sla_primera_respuesta_vencida": True}
+
+
+def test_r7_nivel_3_solo_se_marca(client, db_session):
+    ids = [
+        sembrar(db_session, nivel=3, estado=estado, asignacion=asignacion, sla_primera_respuesta_vence_en=PASADO)
+        for estado, asignacion in (("Abierto", None), ("En proceso", "Operador Ejemplo"), ("Derivado", None))
+    ]
+    assert_solo_se_marca(client, db_session, ids)
+
+
 def test_r11_consultar_devuelve_las_dos_marcas(client, db_session):
     creado = client.post("/tickets", json=PAYLOAD).json()
     solo_primera = sembrar(db_session, sla_primera_respuesta_vencida=True)

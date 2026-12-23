@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import and_, case, or_, select, update
+from sqlalchemy import and_, case, not_, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.models import Respuesta, Ticket
@@ -115,16 +115,18 @@ def revisar_sla_en_bd(db: Session, ahora: datetime) -> None:
         Ticket.sla_primera_respuesta_vence_en < ahora, Ticket.primera_respuesta_en.is_(None)
     )
     resolucion_vencida = Ticket.sla_resolucion_vence_en < ahora
-    db.execute(
+    escalable = Ticket.nivel < 3
+    marcar = (
         update(Ticket)
         .where(Ticket.estado != "Cerrado", or_(primera_vencida, resolucion_vencida))
         .values(
             sla_primera_respuesta_vencida=case((primera_vencida, True), else_=False),
             sla_resolucion_vencida=case((resolucion_vencida, True), else_=False),
-            **VALORES_ESCALAMIENTO,
-        ),
-        execution_options={"synchronize_session": False},
+        )
+        .execution_options(synchronize_session=False)
     )
+    db.execute(marcar.where(escalable).values(**VALORES_ESCALAMIENTO))
+    db.execute(marcar.where(not_(escalable)))
     db.commit()
     db.expire_all()
 
