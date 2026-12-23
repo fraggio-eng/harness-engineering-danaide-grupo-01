@@ -49,3 +49,35 @@ Se completa durante la implementación. Anotar cada test que nazca verde, con el
 
 | Tarea | Test | Resultado del primer intento | Motivo |
 | :--- | :--- | :--- | :--- |
+| T1 | `test_r11_consultar_devuelve_las_dos_marcas` | Rojo (`TypeError`: el modelo no tiene la marca) | Faltaban las columnas; `test_r7_consultar_existente_devuelve_detalle` dio rojo por lo mismo. Aplicación 151. |
+| T2 | `test_r1_revision_marca_primera_respuesta_vencida` | Rojo (`assert 405 == 200`) | No existía la operación. Da `405` y no `404` porque la ruta `GET /tickets/{ticket_id}` coincide con ese camino. Aplicación 152. |
+| T3 | `test_r3_revision_no_toca_tickets_sin_sla_vencido` | Rojo (marcó un ticket en plazo) | La versión mínima marcaba todos. Aplicación 153. |
+| T4 | `test_r2_revision_marca_resolucion_vencida_por_separado` | Rojo (`(False, False) == (False, True)`) | La resolución nunca se marcaba. Aplicación 154. |
+| T5 | `test_r4_revision_no_toca_tickets_cerrados` y `test_revision_condicional_no_pisa_un_cierre` | Rojo en los dos (marcó un Cerrado) | Faltaba excluir Cerrado. Aplicación 156; total 253. |
+| T6 | `test_r5_primera_marca_sube_un_solo_nivel` (6 casos) | Rojo en los 6 (el nivel no cambió) | La revisión solo marcaba. Aplicación 162. |
+| T7 | `test_r6_primera_marca_pasa_a_derivado_sin_asignacion_ni_otros_cambios` | Rojo (seguía Abierto) | Solo subía el nivel. Aplicación 163. |
+| T8 | `test_r7_nivel_3_solo_se_marca` | Rojo (pasó a nivel 4) | Faltaba el límite de nivel. Aplicación 165. |
+| T8 | `test_revision_marca_y_escala_en_una_transaccion` | Rojo (el primer UPDATE quedó guardado) | Se vio con la versión mínima, que confirmaba cada UPDATE por separado. Verde con un solo commit al final. |
+| T9 | `test_r8_bloqueado_solo_se_marca` | Rojo (pasó a Derivado) | Faltaba la condición de estado. Aplicación 166; total 263. |
+| T10 | `test_r9_ticket_ya_marcado_no_vuelve_a_escalar` | Rojo (la segunda revisión lo llevó a nivel 3) | Faltaba mirar las marcas previas. Aplicación 167. |
+| T11 | `test_r10_responder_o_cerrar_conserva_las_marcas` | Rojo (`(False, True) == (True, True)`) | Al vencer la resolución se borraba la marca de primera respuesta. Aplicación 168. |
+| T12 | `test_r12_revision_devuelve_marcados_y_escalados` | Rojo (respuesta vacía) | Faltaban las cantidades. Aplicación 169; total 266. |
+| T13 | `test_r12_revision_cuenta_la_segunda_marca_sin_escalar` | **Nació verde** | Hallazgo 1 del revisor: el código ya contaba bien desde T12 y faltaba el control. Se comprobó que detecta el error: sin sumar los tickets que solo se marcan, da rojo (`marcados` 0 en lugar de 1). Después se restauró. |
+| T13 | `test_escalar_a_mano_un_ticket_ya_marcado` | **Nació verde** | Hallazgo 2 del revisor: el escalamiento manual no cambió en esta fase y faltaba el control. Se comprobó que detecta el error: si el escalamiento manual rechaza tickets marcados, da rojo (`409` en lugar de `200`). Después se restauró. |
+
+### T13 · Verificación y revisión
+
+Los 5 comandos de validación dieron verde antes de la revisión (aplicación 169, total 266) y después de los ajustes (aplicación 171, total 268). Eval de los specs: 100/100. Control manual: están los 12 criterios con test en `tests/test_sla_vencido.py` y el único test existente modificado es el del plan.
+
+Prueba de humo con Docker: no se corrió.
+
+Hallazgos del subagente `revisor` (base `MDA-1-cierre-vero`). Nada bloquea el merge. Se arreglaron tres:
+
+1. Ningún test contaba un ticket ya marcado al que le vence el otro SLA. Sumado.
+2. Ningún test escalaba a mano un ticket ya marcado (S6). Sumado.
+3. El spec todavía daba los supuestos como pendientes de confirmación. Corregido.
+
+| Tema de equipo | Decisión |
+| :--- | :--- |
+| Revisión de SLA sin probar en PostgreSQL: UPDATE con `CASE` y dos revisiones simultáneas. Si se bloquean entre sí, la base cancela una, que saldría como error 500 y se puede repetir | Queda anotado en el backlog para MDA-8 |
+| Carrera marcar/responder: una respuesta puede quedar en un ticket recién marcado y escalado | Se acepta hasta MDA-8, como dice el plan |

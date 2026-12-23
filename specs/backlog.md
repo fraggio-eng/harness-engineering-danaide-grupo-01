@@ -30,4 +30,5 @@ Estados de un ticket: Abierto, En proceso, Derivado, Bloqueado y Cerrado.
 - **MDA-6.** SLA vencido: marcar el ticket y escalarlo. Depende de MDA-1, MDA-4 (vencimientos guardados) y MDA-5 (escalar de nivel). Se hace entera después de MDA-5, sin partirla. Para cambiar el estado usa desde el inicio el patrón de actualización condicional del cierre, para no sumar la carrera de concurrencia que tiene anotada MDA-8.
 - **MDA-7.** Se difiere hasta después de MDA-6: sus reportes leen lo que MDA-6 marca.
 - **MDA-8.** Se difiere: MDA-6 no la necesita si usa el patrón condicional del cierre.
+  - Pendiente heredado de MDA-6: probar en PostgreSQL la revisión de SLA, incluidas dos revisiones simultáneas (ver [Registro de MDA-6](006-sla-vencido/tasks.md#t13--verificación-y-revisión)). Se suma a la prueba pendiente de escalar y asignar de MDA-5.
 - **Bloqueado** es un estado válido. Queda anotado hasta que aparezca una historia propia. No se agrega a una fase existente.
