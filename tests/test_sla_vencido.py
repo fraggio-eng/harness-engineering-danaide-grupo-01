@@ -260,6 +260,25 @@ def test_r9_ticket_ya_marcado_no_vuelve_a_escalar(client, db_session):
         assert foto(db_session, i) == {**antes[i], "sla_resolucion_vencida": True}
 
 
+def test_r10_responder_o_cerrar_conserva_las_marcas(client, db_session):
+    ticket_id = sembrar(db_session, sla_primera_respuesta_vence_en=PASADO)
+    revisar(client)
+    asignar(client, ticket_id)
+
+    # Responder tarde conserva la marca, también cuando después vence la resolución.
+    respuesta = client.post(f"/tickets/{ticket_id}/respuestas", json={"texto": "Revisamos el acceso."})
+    assert respuesta.status_code == 201
+    assert marcas_en_bd(db_session, ticket_id) == (True, False)
+    cambiar(db_session, ticket_id, sla_resolucion_vence_en=PASADO)
+    revisar(client)
+    assert marcas_en_bd(db_session, ticket_id) == (True, True)
+
+    # Cerrar conserva las dos.
+    cierre = client.post(f"/tickets/{ticket_id}/cierre")
+    assert cierre.status_code == 200
+    assert marcas_en_bd(db_session, ticket_id) == (True, True)
+
+
 def test_r11_consultar_devuelve_las_dos_marcas(client, db_session):
     creado = client.post("/tickets", json=PAYLOAD).json()
     solo_primera = sembrar(db_session, sla_primera_respuesta_vencida=True)

@@ -130,8 +130,10 @@ def revisar_sla_en_bd(db: Session, ahora: datetime) -> None:
         update(Ticket)
         .where(Ticket.estado != "Cerrado", marca_nueva)
         .values(
-            sla_primera_respuesta_vencida=case((primera_vencida, True), else_=False),
-            sla_resolucion_vencida=case((resolucion_vencida, True), else_=False),
+            sla_primera_respuesta_vencida=case(
+                (primera_vencida, True), else_=Ticket.sla_primera_respuesta_vencida
+            ),
+            sla_resolucion_vencida=case((resolucion_vencida, True), else_=Ticket.sla_resolucion_vencida),
         )
         .execution_options(synchronize_session=False)
     )
