@@ -217,6 +217,49 @@ def test_r8_bloqueado_solo_se_marca(client, db_session):
     assert_solo_se_marca(client, db_session, ids)
 
 
+def cambiar(db_session, ticket_id, **campos):
+    """Cambia columnas de un ticket directo en la base."""
+    ticket = leer(db_session, ticket_id)
+    for campo, valor in campos.items():
+        setattr(ticket, campo, valor)
+    db_session.commit()
+
+
+def asignar(client, ticket_id):
+    response = client.post(f"/tickets/{ticket_id}/asignacion", json={"asignacion": "Operador Ejemplo"})
+    assert response.status_code == 200
+
+
+def test_r9_ticket_ya_marcado_no_vuelve_a_escalar(client, db_session):
+    ticket_id = sembrar(db_session, sla_primera_respuesta_vence_en=PASADO)
+    bloqueado = sembrar(db_session, estado="Bloqueado", sla_primera_respuesta_vence_en=PASADO)
+    revisar(client)
+    despues_de_la_primera = foto(db_session, ticket_id)
+    assert (despues_de_la_primera["estado"], despues_de_la_primera["nivel"]) == ("Derivado", 2)
+
+    # Repetir la revisión no cambia nada.
+    revisar(client)
+    assert foto(db_session, ticket_id) == despues_de_la_primera
+
+    # Vence el otro SLA, con el ticket ya tomado por el nivel nuevo: se marca y no se escala.
+    asignar(client, ticket_id)
+    cambiar(db_session, ticket_id, sla_resolucion_vence_en=PASADO)
+    # S6: la primera marca llegó en Bloqueado; tampoco se escala al volver a En proceso.
+    cambiar(
+        db_session,
+        bloqueado,
+        estado="En proceso",
+        asignacion="Operador Ejemplo",
+        sla_resolucion_vence_en=PASADO,
+    )
+    antes = {i: foto(db_session, i) for i in (ticket_id, bloqueado)}
+
+    revisar(client)
+
+    for i in (ticket_id, bloqueado):
+        assert foto(db_session, i) == {**antes[i], "sla_resolucion_vencida": True}
+
+
 def test_r11_consultar_devuelve_las_dos_marcas(client, db_session):
     creado = client.post("/tickets", json=PAYLOAD).json()
     solo_primera = sembrar(db_session, sla_primera_respuesta_vencida=True)

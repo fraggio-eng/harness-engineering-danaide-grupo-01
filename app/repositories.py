@@ -115,10 +115,20 @@ def revisar_sla_en_bd(db: Session, ahora: datetime) -> None:
         Ticket.sla_primera_respuesta_vence_en < ahora, Ticket.primera_respuesta_en.is_(None)
     )
     resolucion_vencida = Ticket.sla_resolucion_vence_en < ahora
-    escalable = and_(Ticket.estado.in_(("Abierto", "En proceso", "Derivado")), Ticket.nivel < 3)
+    sin_marca_primera = Ticket.sla_primera_respuesta_vencida.is_(False)
+    sin_marca_resolucion = Ticket.sla_resolucion_vencida.is_(False)
+    marca_nueva = or_(
+        and_(primera_vencida, sin_marca_primera), and_(resolucion_vencida, sin_marca_resolucion)
+    )
+    escalable = and_(
+        sin_marca_primera,
+        sin_marca_resolucion,
+        Ticket.estado.in_(("Abierto", "En proceso", "Derivado")),
+        Ticket.nivel < 3,
+    )
     marcar = (
         update(Ticket)
-        .where(Ticket.estado != "Cerrado", or_(primera_vencida, resolucion_vencida))
+        .where(Ticket.estado != "Cerrado", marca_nueva)
         .values(
             sla_primera_respuesta_vencida=case((primera_vencida, True), else_=False),
             sla_resolucion_vencida=case((resolucion_vencida, True), else_=False),
