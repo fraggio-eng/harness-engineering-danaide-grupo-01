@@ -136,4 +136,4 @@ Todos los datos del proyecto son sintéticos: no uses datos reales de personas n
    docker compose up --build
    ```
 
-Si tu base local es anterior a MDA-5, recreala antes de levantar la API: borrá `mesa_ayuda.db` (SQLite) o corré `docker compose down -v` (PostgreSQL). Las dos opciones borran los datos locales.
+Si tu base local es anterior a MDA-6, recreala antes de levantar la API: borrá `mesa_ayuda.db` (SQLite) o corré `docker compose down -v` (PostgreSQL). Las dos opciones borran los datos locales.
