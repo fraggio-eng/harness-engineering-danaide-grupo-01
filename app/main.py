@@ -19,6 +19,7 @@ from app.services import (
     listar_tickets,
     registrar_ticket,
     responder_ticket,
+    revisar_sla,
 )
 
 
@@ -76,6 +77,12 @@ def obtener_ticket(ticket_id: str, db: Session = Depends(get_db)):
             detail="El ticket consultado no existe.",
         )
     return ticket
+
+
+@app.post("/tickets/revision-sla")
+def revisar_sla_de_tickets(db: Session = Depends(get_db)):
+    revisar_sla(db)
+    return {}
 
 
 @app.post(

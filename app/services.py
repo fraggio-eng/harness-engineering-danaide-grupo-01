@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from sqlalchemy.orm import Session
 
 from app.models import Respuesta, Ticket
@@ -9,6 +11,7 @@ from app.repositories import (
     escalar_ticket_en_bd,
     listar_tickets_ordenados_en_bd,
     obtener_ticket_por_id_en_bd,
+    revisar_sla_en_bd,
 )
 from app.schemas import (
     ESTADOS_VALIDOS,
@@ -109,6 +112,11 @@ def escalar_ticket(db: Session, ticket_id: str) -> Ticket | None:
         # También si lo asignaron después del UPDATE: al escalar no estaba En proceso.
         raise EstadoNoPermiteEscalar
     return ticket
+
+
+def revisar_sla(db: Session) -> None:
+    """Revisa los vencimientos de SLA de todos los tickets con un único instante de referencia (MDA-6)."""
+    revisar_sla_en_bd(db, datetime.now(timezone.utc))
 
 
 def listar_tickets(

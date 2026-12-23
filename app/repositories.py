@@ -106,6 +106,16 @@ def escalar_ticket_en_bd(db: Session, ticket_id: str) -> int:
     return resultado.rowcount
 
 
+def revisar_sla_en_bd(db: Session, ahora: datetime) -> None:
+    """Marca los SLA vencidos a la fecha `ahora` (MDA-6)."""
+    db.execute(
+        update(Ticket).values(sla_primera_respuesta_vencida=True),
+        execution_options={"synchronize_session": False},
+    )
+    db.commit()
+    db.expire_all()
+
+
 def listar_tickets_ordenados_en_bd(
     db: Session,
     estado: str | None = None,

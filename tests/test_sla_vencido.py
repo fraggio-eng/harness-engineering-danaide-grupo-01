@@ -1,5 +1,13 @@
 """MDA-6: SLA vencido (specs/006-sla-vencido/spec.md)."""
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy import select
+
 from app.models import Ticket
+
+AHORA = datetime.now(timezone.utc)
+PASADO = AHORA - timedelta(hours=1)
+FUTURO = AHORA + timedelta(days=1)
 
 MARCAS = ("sla_primera_respuesta_vencida", "sla_resolucion_vencida")
 
@@ -13,11 +21,41 @@ PAYLOAD = {
 
 
 def sembrar(db_session, **campos):
-    """Guarda un ticket directo en la base, con los datos del alta y los campos informados."""
-    ticket = Ticket(**{**PAYLOAD, **campos})
+    """Guarda un ticket directo en la base, con los datos del alta, los dos plazos sin vencer y los campos informados."""
+    plazos = {"sla_primera_respuesta_vence_en": FUTURO, "sla_resolucion_vence_en": FUTURO}
+    ticket = Ticket(**{**PAYLOAD, **plazos, **campos})
     db_session.add(ticket)
     db_session.commit()
     return ticket.id
+
+
+def leer(db_session, ticket_id):
+    """Relee el ticket de la base, sin usar lo que la sesión tenga en memoria."""
+    db_session.expire_all()
+    return db_session.scalar(select(Ticket).where(Ticket.id == ticket_id))
+
+
+def marcas_en_bd(db_session, ticket_id):
+    ticket = leer(db_session, ticket_id)
+    return ticket.sla_primera_respuesta_vencida, ticket.sla_resolucion_vencida
+
+
+def revisar(client):
+    response = client.post("/tickets/revision-sla")
+    assert response.status_code == 200
+    return response.json()
+
+
+def test_r1_revision_marca_primera_respuesta_vencida(client, db_session):
+    abierto = sembrar(db_session, sla_primera_respuesta_vence_en=PASADO)
+    en_proceso = sembrar(
+        db_session, sla_primera_respuesta_vence_en=PASADO, estado="En proceso", asignacion="Operador Ejemplo"
+    )
+
+    revisar(client)
+
+    for ticket_id in (abierto, en_proceso):
+        assert marcas_en_bd(db_session, ticket_id) == (True, False)
 
 
 def test_r11_consultar_devuelve_las_dos_marcas(client, db_session):
