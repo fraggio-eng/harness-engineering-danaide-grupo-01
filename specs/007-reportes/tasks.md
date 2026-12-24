@@ -68,3 +68,4 @@ Se completa durante la implementación. Anotar cada test que nazca verde, con el
 | T6 | `test_r5_en_plazo_si_no_hay_fecha_y_no_vencio` | Rojo (`(None, None) == (1, 2)`) | La respuesta no traía `en_plazo`. Aplicación 177. |
 | T7 | `test_r6_cerrado_sin_respuesta_no_cumple_primera_respuesta` | Rojo (`(0, 0) == (1, 0)`) | El Cerrado sin respuesta contaba como en plazo. Aplicación 178. |
 | T8 | `test_r9_sin_vencimiento_no_entra_en_ese_sla` | Rojo (`(5, 6) == (1, 2)`) | Los tickets sin vencimiento contaban como en plazo. Aplicación 179. |
+| T9 | `test_r7_porcentaje_con_un_decimal` (3 casos) | Rojo en los 3 (`(None, None) == (66.7, 33.3)`) | La respuesta no traía el porcentaje. Con `round()`, el empate 1 de 16 siguió en rojo (6,2 en lugar de 6,3); verde con `ROUND_HALF_UP`. Aplicación 182. |

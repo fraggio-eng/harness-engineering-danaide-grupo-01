@@ -1,6 +1,7 @@
 """MDA-7: reportes para operaciones (specs/007-reportes/spec.md)."""
 from datetime import datetime, timedelta, timezone
 
+import pytest
 from sqlalchemy import select
 
 from app.fechas import como_utc
@@ -220,3 +221,25 @@ def test_r9_sin_vencimiento_no_entra_en_ese_sla(client, db_session):
     assert totales(reporte, "en_plazo") == (1, 2)
     assert totales(reporte, "no_cumplidos") == (0, 0)
     assert totales(reporte, "cumplidos") == (0, 0)
+
+
+@pytest.mark.parametrize(
+    ("cumplen_primera", "cumplen_resolucion", "porcentajes"),
+    [
+        (2, 1, (66.7, 33.3)),
+        (1, 15, (6.3, 93.8)),  # S10: 6,25 es un empate y va hacia arriba; round() daría 6,2.
+        (3, 0, (100, 0)),
+    ],
+    ids=["dos_de_tres", "empate_uno_de_dieciseis", "todos_y_ninguno"],
+)
+def test_r7_porcentaje_con_un_decimal(client, db_session, cumplen_primera, cumplen_resolucion, porcentajes):
+    # Cada ticket cumple un solo SLA: los dos porcentajes salen de los mismos tickets y son distintos.
+    solo_primera = {**A_TIEMPO, "fecha_cierre": TARDE["fecha_cierre"]}
+    solo_resolucion = {**TARDE, "fecha_cierre": A_TIEMPO["fecha_cierre"]}
+    for fechas, cantidad in ((solo_primera, cumplen_primera), (solo_resolucion, cumplen_resolucion)):
+        for _ in range(cantidad):
+            sembrar(db_session, **PASADOS, **fechas, estado="Cerrado")
+    # Los que están en plazo no entran en la cuenta.
+    sembrar(db_session, **FUTUROS)
+
+    assert totales(cumplimiento(client), "porcentaje_cumplimiento") == porcentajes

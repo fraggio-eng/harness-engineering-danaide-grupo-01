@@ -1,5 +1,6 @@
 from collections import Counter
 from datetime import datetime, timezone
+from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy.orm import Session
 
@@ -138,6 +139,15 @@ def reportar_abiertos_por_nivel(db: Session) -> AbiertosPorNivelResponse:
     return AbiertosPorNivelResponse(niveles=niveles, total=sum(fila.cantidad for fila in niveles))
 
 
+def calcular_porcentaje(cumplidos: int, no_cumplidos: int) -> float:
+    """Porcentaje de cumplidos sobre los medidos, con un decimal; el empate va hacia arriba (MDA-7 R7 y S10)."""
+    medidos = cumplidos + no_cumplidos
+    if medidos == 0:
+        return 0
+    # round() lleva 6,25 a 6,2: redondea los empates al dígito par.
+    return float((Decimal(100 * cumplidos) / medidos).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
+
+
 def reportar_cumplimiento_sla(db: Session, ahora: datetime) -> CumplimientoSlaResponse:
     """Cuenta el cumplimiento de los dos SLA a la fecha `ahora`, con las fechas guardadas (MDA-7)."""
     primera_respuesta, resolucion = Counter(), Counter()
@@ -151,6 +161,7 @@ def reportar_cumplimiento_sla(db: Session, ahora: datetime) -> CumplimientoSlaRe
                 cumplidos=conteo["cumplidos"],
                 no_cumplidos=conteo["no_cumplidos"],
                 en_plazo=conteo["en_plazo"],
+                porcentaje_cumplimiento=calcular_porcentaje(conteo["cumplidos"], conteo["no_cumplidos"]),
             )
         )
 
