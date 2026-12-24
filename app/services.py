@@ -23,6 +23,7 @@ from app.schemas import (
     PRIORIDADES_VALIDAS,
     AbiertosDeNivel,
     AbiertosPorNivelResponse,
+    CantidadesDePrioridad,
     CantidadesSla,
     CumplimientoDeSla,
     CumplimientoSlaResponse,
@@ -154,18 +155,29 @@ def calcular_porcentaje(cumplidos: int, no_cumplidos: int) -> float | None:
 def reportar_cumplimiento_sla(db: Session, ahora: datetime) -> CumplimientoSlaResponse:
     """Cuenta el cumplimiento de los dos SLA a la fecha `ahora`, con las fechas guardadas (MDA-7)."""
     primera_respuesta, resolucion = Counter(), Counter()
-    for clase_primera, clase_resolucion, cantidad in contar_cumplimiento_sla_en_bd(db, ahora):
-        primera_respuesta[clase_primera] += cantidad
-        resolucion[clase_resolucion] += cantidad
+    for prioridad, clase_primera, clase_resolucion, cantidad in contar_cumplimiento_sla_en_bd(db, ahora):
+        primera_respuesta[prioridad, clase_primera] += cantidad
+        resolucion[prioridad, clase_resolucion] += cantidad
 
     def armar(conteo: Counter) -> CumplimientoDeSla:
-        return CumplimientoDeSla(
-            total=CantidadesSla(
-                cumplidos=conteo["cumplidos"],
-                no_cumplidos=conteo["no_cumplidos"],
-                en_plazo=conteo["en_plazo"],
-                porcentaje_cumplimiento=calcular_porcentaje(conteo["cumplidos"], conteo["no_cumplidos"]),
+        def cantidades(*prioridades: str) -> dict[str, int | float | None]:
+            cumplidos, no_cumplidos, en_plazo = (
+                sum(conteo[prioridad, clase] for prioridad in prioridades)
+                for clase in ("cumplidos", "no_cumplidos", "en_plazo")
             )
+            return {
+                "cumplidos": cumplidos,
+                "no_cumplidos": no_cumplidos,
+                "en_plazo": en_plazo,
+                "porcentaje_cumplimiento": calcular_porcentaje(cumplidos, no_cumplidos),
+            }
+
+        return CumplimientoDeSla(
+            total=CantidadesSla(**cantidades(*PRIORIDADES_VALIDAS)),
+            por_prioridad=[
+                CantidadesDePrioridad(prioridad=prioridad, **cantidades(prioridad))
+                for prioridad in PRIORIDADES_VALIDAS
+            ],
         )
 
     return CumplimientoSlaResponse(primera_respuesta=armar(primera_respuesta), resolucion=armar(resolucion))

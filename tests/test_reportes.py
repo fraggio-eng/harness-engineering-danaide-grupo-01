@@ -253,3 +253,40 @@ def test_r8_porcentaje_vacio_si_no_hay_nada_para_medir(client, db_session):
     for reporte in (sin_tickets, solo_en_plazo):
         assert "porcentaje_cumplimiento" in reporte["primera_respuesta"]["total"]
         assert totales(reporte, "porcentaje_cumplimiento") == (None, None)
+
+
+def test_r10_detalle_por_prioridad_siempre_con_las_cuatro(client, db_session):
+    def detalle(reporte, sla):
+        """Una fila por prioridad, en el orden devuelto: cumplidos, no cumplidos, en plazo y porcentaje."""
+        campos = ("prioridad", "cumplidos", "no_cumplidos", "en_plazo", "porcentaje_cumplimiento")
+        return [tuple(fila[campo] for campo in campos) for fila in reporte[sla].get("por_prioridad", [])]
+
+    vacio = cumplimiento(client)
+    for sla in ("primera_respuesta", "resolucion"):
+        assert detalle(vacio, sla) == [(p, 0, 0, 0, None) for p in ("Crítica", "Alta", "Media", "Baja")]
+
+    # Sin tickets de prioridad Media.
+    sembrar(db_session, **PASADOS, **A_TIEMPO, prioridad="Crítica", estado="Cerrado")
+    sembrar(db_session, **PASADOS, **TARDE, prioridad="Crítica", estado="Cerrado")
+    sembrar(db_session, **PASADOS, **A_TIEMPO, prioridad="Alta", estado="Cerrado")
+    sembrar(db_session, **FUTUROS, prioridad="Baja")
+    sembrar(db_session, **PASADOS, prioridad="Baja", estado="En proceso", primera_respuesta_en=VENCE_PRIMERA)
+
+    reporte = cumplimiento(client)
+    assert detalle(reporte, "primera_respuesta") == [
+        ("Crítica", 1, 1, 0, 50),
+        ("Alta", 1, 0, 0, 100),
+        ("Media", 0, 0, 0, None),
+        ("Baja", 1, 0, 1, 100),
+    ]
+    assert detalle(reporte, "resolucion") == [
+        ("Crítica", 1, 1, 0, 50),
+        ("Alta", 1, 0, 0, 100),
+        ("Media", 0, 0, 0, None),
+        ("Baja", 0, 1, 1, 0),
+    ]
+    # El total sigue siendo la suma de las cuatro.
+    assert totales(reporte, "cumplidos") == (3, 2)
+    assert totales(reporte, "no_cumplidos") == (1, 2)
+    assert totales(reporte, "en_plazo") == (1, 1)
+    assert totales(reporte, "porcentaje_cumplimiento") == (75, 50)

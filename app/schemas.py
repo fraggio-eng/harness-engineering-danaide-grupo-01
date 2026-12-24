@@ -128,10 +128,17 @@ class CantidadesSla(BaseModel):
     porcentaje_cumplimiento: float | None
 
 
+class CantidadesDePrioridad(CantidadesSla):
+    """Las cantidades de un SLA para una prioridad (MDA-7 R10)."""
+
+    prioridad: PrioridadTicket
+
+
 class CumplimientoDeSla(BaseModel):
-    """Cumplimiento de un SLA (MDA-7)."""
+    """Cumplimiento de un SLA, en total y por prioridad (MDA-7 R10)."""
 
     total: CantidadesSla
+    por_prioridad: list[CantidadesDePrioridad]
 
 
 class CumplimientoSlaResponse(BaseModel):

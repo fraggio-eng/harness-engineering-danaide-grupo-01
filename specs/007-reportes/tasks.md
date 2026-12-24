@@ -70,3 +70,4 @@ Se completa durante la implementación. Anotar cada test que nazca verde, con el
 | T8 | `test_r9_sin_vencimiento_no_entra_en_ese_sla` | Rojo (`(5, 6) == (1, 2)`) | Los tickets sin vencimiento contaban como en plazo. Aplicación 179. |
 | T9 | `test_r7_porcentaje_con_un_decimal` (3 casos) | Rojo en los 3 (`(None, None) == (66.7, 33.3)`) | La respuesta no traía el porcentaje. Con `round()`, el empate 1 de 16 siguió en rojo (6,2 en lugar de 6,3); verde con `ROUND_HALF_UP`. Aplicación 182. |
 | T10 | `test_r8_porcentaje_vacio_si_no_hay_nada_para_medir` | Rojo (`(0.0, 0.0) == (None, None)`) | Devolvía 0 en lugar de vacío. Aplicación 183. |
+| T11 | `test_r10_detalle_por_prioridad_siempre_con_las_cuatro` | Rojo (ninguna fila en lugar de cuatro) | La respuesta no traía `por_prioridad`. Aplicación 184. |
