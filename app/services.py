@@ -139,11 +139,14 @@ def reportar_abiertos_por_nivel(db: Session) -> AbiertosPorNivelResponse:
     return AbiertosPorNivelResponse(niveles=niveles, total=sum(fila.cantidad for fila in niveles))
 
 
-def calcular_porcentaje(cumplidos: int, no_cumplidos: int) -> float:
-    """Porcentaje de cumplidos sobre los medidos, con un decimal; el empate va hacia arriba (MDA-7 R7 y S10)."""
+def calcular_porcentaje(cumplidos: int, no_cumplidos: int) -> float | None:
+    """Porcentaje de cumplidos sobre los medidos, con un decimal; el empate va hacia arriba (MDA-7 R7 y S10).
+
+    Devuelve None si no hay nada para medir (R8).
+    """
     medidos = cumplidos + no_cumplidos
     if medidos == 0:
-        return 0
+        return None
     # round() lleva 6,25 a 6,2: redondea los empates al dígito par.
     return float((Decimal(100 * cumplidos) / medidos).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
 

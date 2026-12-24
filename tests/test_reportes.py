@@ -243,3 +243,13 @@ def test_r7_porcentaje_con_un_decimal(client, db_session, cumplen_primera, cumpl
     sembrar(db_session, **FUTUROS)
 
     assert totales(cumplimiento(client), "porcentaje_cumplimiento") == porcentajes
+
+
+def test_r8_porcentaje_vacio_si_no_hay_nada_para_medir(client, db_session):
+    sin_tickets = cumplimiento(client)
+    sembrar(db_session, **FUTUROS)
+    solo_en_plazo = cumplimiento(client)
+
+    for reporte in (sin_tickets, solo_en_plazo):
+        assert "porcentaje_cumplimiento" in reporte["primera_respuesta"]["total"]
+        assert totales(reporte, "porcentaje_cumplimiento") == (None, None)

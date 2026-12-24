@@ -120,12 +120,12 @@ class AbiertosPorNivelResponse(BaseModel):
 
 
 class CantidadesSla(BaseModel):
-    """Cuántos tickets hay de cada clase en un SLA y qué porcentaje cumplió (MDA-7 R3 a R7)."""
+    """Cuántos tickets hay de cada clase en un SLA y qué porcentaje cumplió (MDA-7 R3 a R8)."""
 
     cumplidos: int
     no_cumplidos: int
     en_plazo: int
-    porcentaje_cumplimiento: float
+    porcentaje_cumplimiento: float | None
 
 
 class CumplimientoDeSla(BaseModel):
