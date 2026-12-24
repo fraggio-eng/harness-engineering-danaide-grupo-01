@@ -204,3 +204,19 @@ def test_r6_cerrado_sin_respuesta_no_cumple_primera_respuesta(client, db_session
     assert totales(reporte, "no_cumplidos") == (1, 0)
     assert totales(reporte, "cumplidos") == (1, 2)
     assert totales(reporte, "en_plazo") == (1, 1)
+
+
+def test_r9_sin_vencimiento_no_entra_en_ese_sla(client, db_session):
+    # Sin ningún vencimiento no entra en ninguno, tenga o no fechas de cumplimiento.
+    sembrar(db_session)
+    sembrar(db_session, estado="Cerrado", fecha_cierre=VENCE_RESOLUCION)
+    sembrar(db_session, **A_TIEMPO, estado="Cerrado")
+    # Si falta uno solo, el otro sí cuenta.
+    sembrar(db_session, sla_primera_respuesta_vence_en=FUTURO)
+    sembrar(db_session, sla_resolucion_vence_en=FUTURO)
+    sembrar(db_session, sla_resolucion_vence_en=FUTURO)
+
+    reporte = cumplimiento(client)
+    assert totales(reporte, "en_plazo") == (1, 2)
+    assert totales(reporte, "no_cumplidos") == (0, 0)
+    assert totales(reporte, "cumplidos") == (0, 0)

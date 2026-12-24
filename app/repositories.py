@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import and_, case, func, not_, or_, select, update
+from sqlalchemy import and_, case, func, not_, null, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.models import Respuesta, Ticket
@@ -161,12 +161,13 @@ def contar_abiertos_por_nivel_en_bd(db: Session) -> dict[int, int]:
 def contar_cumplimiento_sla_en_bd(db: Session, ahora: datetime) -> list[tuple[str | None, str | None, int]]:
     """Clasifica cada ticket en los dos SLA a la fecha `ahora`, según sus fechas guardadas, y cuenta cada combinación (MDA-7).
 
-    Devuelve filas (clase de primera respuesta, clase de resolución, cantidad). Sin clase, el ticket no se cuenta.
+    Devuelve filas (clase de primera respuesta, clase de resolución, cantidad). Sin vencimiento guardado, la clase es None.
     Agrupa sobre una subconsulta: PostgreSQL puede rechazar agrupar por un CASE con parámetros repetidos.
     """
 
     def clase(vence_en, cumplida_en, ya_no_llega):
         return case(
+            (vence_en.is_(None), null()),
             (cumplida_en <= vence_en, "cumplidos"),
             (or_(cumplida_en > vence_en, and_(cumplida_en.is_(None), ya_no_llega)), "no_cumplidos"),
             else_="en_plazo",
