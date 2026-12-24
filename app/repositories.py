@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import and_, case, not_, or_, select, update
+from sqlalchemy import and_, case, func, not_, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.models import Respuesta, Ticket
@@ -148,6 +148,14 @@ def revisar_sla_en_bd(db: Session, ahora: datetime) -> tuple[int, int]:
     db.commit()
     db.expire_all()
     return escalados + solo_marcados, escalados
+
+
+def contar_abiertos_por_nivel_en_bd(db: Session) -> dict[int, int]:
+    """Cuenta los tickets no Cerrados de cada nivel. Un nivel sin tickets no aparece (MDA-7 R1)."""
+    filas = db.execute(
+        select(Ticket.nivel, func.count()).where(Ticket.estado != "Cerrado").group_by(Ticket.nivel)
+    )
+    return {nivel: cantidad for nivel, cantidad in filas}
 
 
 def listar_tickets_ordenados_en_bd(

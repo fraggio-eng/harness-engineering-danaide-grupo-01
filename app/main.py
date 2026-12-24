@@ -4,7 +4,16 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db import get_db, init_db
-from app.schemas import RespuestaCreate, RespuestaResponse, RevisionSlaResponse, TicketAsignacion, TicketCreate, TicketDetalleResponse, TicketResumenResponse
+from app.schemas import (
+    AbiertosPorNivelResponse,
+    RespuestaCreate,
+    RespuestaResponse,
+    RevisionSlaResponse,
+    TicketAsignacion,
+    TicketCreate,
+    TicketDetalleResponse,
+    TicketResumenResponse,
+)
 from app.services import (
     EstadoNoPermiteAsignar,
     EstadoNoPermiteCerrar,
@@ -18,6 +27,7 @@ from app.services import (
     escalar_ticket,
     listar_tickets,
     registrar_ticket,
+    reportar_abiertos_por_nivel,
     responder_ticket,
     revisar_sla,
 )
@@ -85,6 +95,14 @@ def obtener_ticket(ticket_id: str, db: Session = Depends(get_db)):
 )
 def revisar_sla_de_tickets(db: Session = Depends(get_db)):
     return revisar_sla(db)
+
+
+@app.get(
+    "/reportes/abiertos-por-nivel",
+    response_model=AbiertosPorNivelResponse,
+)
+def obtener_reporte_de_abiertos_por_nivel(db: Session = Depends(get_db)):
+    return reportar_abiertos_por_nivel(db)
 
 
 @app.post(

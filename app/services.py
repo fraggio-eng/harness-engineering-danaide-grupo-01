@@ -6,6 +6,7 @@ from app.models import Respuesta, Ticket
 from app.repositories import (
     asignar_ticket_en_bd,
     cerrar_ticket_en_bd,
+    contar_abiertos_por_nivel_en_bd,
     crear_respuesta_en_bd,
     crear_ticket_en_bd,
     escalar_ticket_en_bd,
@@ -17,6 +18,8 @@ from app.schemas import (
     ESTADOS_VALIDOS,
     NIVELES_VALIDOS,
     PRIORIDADES_VALIDAS,
+    AbiertosDeNivel,
+    AbiertosPorNivelResponse,
     RespuestaCreate,
     RevisionSlaResponse,
     TicketAsignacion,
@@ -119,6 +122,15 @@ def revisar_sla(db: Session) -> RevisionSlaResponse:
     """Revisa los vencimientos de SLA de todos los tickets con un único instante de referencia (MDA-6)."""
     marcados, escalados = revisar_sla_en_bd(db, datetime.now(timezone.utc))
     return RevisionSlaResponse(marcados=marcados, escalados=escalados)
+
+
+def reportar_abiertos_por_nivel(db: Session) -> AbiertosPorNivelResponse:
+    """Cuenta los tickets no Cerrados de los tres niveles, con 0 en los que no tienen ninguno (MDA-7)."""
+    cantidades = contar_abiertos_por_nivel_en_bd(db)
+    niveles = [
+        AbiertosDeNivel(nivel=nivel, cantidad=cantidades.get(nivel, 0)) for nivel in map(int, NIVELES_VALIDOS)
+    ]
+    return AbiertosPorNivelResponse(niveles=niveles)
 
 
 def listar_tickets(

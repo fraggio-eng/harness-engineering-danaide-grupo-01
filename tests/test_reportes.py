@@ -77,3 +77,25 @@ def test_r12_fechas_en_utc_con_z(client, db_session):
         salida = esquema.model_validate(ticket).model_dump(mode="json")
         for campo in set(FECHAS) & set(salida):
             assert salida[campo] == "2026-01-05T12:30:00Z", campo
+
+
+def abiertos_por_nivel(client):
+    response = client.get("/reportes/abiertos-por-nivel")
+    assert response.status_code == 200
+    return response.json()
+
+
+def test_r1_abiertos_por_nivel_cuenta_no_cerrados(client, db_session):
+    def niveles():
+        return [(fila["nivel"], fila["cantidad"]) for fila in abiertos_por_nivel(client)["niveles"]]
+
+    assert niveles() == [(1, 0), (2, 0), (3, 0)]
+
+    # Los cuatro estados no Cerrados cuentan, también sin vencimientos guardados (S6).
+    for estado in ("Abierto", "En proceso", "Derivado", "Bloqueado"):
+        sembrar(db_session, estado=estado, nivel=1)
+    sembrar(db_session, estado="Derivado", nivel=3)
+    for nivel in (1, 2, 3):
+        sembrar(db_session, estado="Cerrado", nivel=nivel)
+
+    assert niveles() == [(1, 4), (2, 0), (3, 1)]

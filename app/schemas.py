@@ -105,6 +105,19 @@ class RevisionSlaResponse(BaseModel):
     escalados: int
 
 
+class AbiertosDeNivel(BaseModel):
+    """Cantidad de tickets no Cerrados de un nivel (MDA-7 R1)."""
+
+    nivel: int
+    cantidad: int
+
+
+class AbiertosPorNivelResponse(BaseModel):
+    """Esquema de salida del reporte de abiertos por nivel (MDA-7 R1)."""
+
+    niveles: list[AbiertosDeNivel]
+
+
 class TicketResumenResponse(BaseModel):
     """Esquema de salida para cada ítem del listado de tickets (R9 + id; MDA-5 R9)."""
 
