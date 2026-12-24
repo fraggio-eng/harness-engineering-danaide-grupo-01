@@ -169,6 +169,7 @@ def contar_cumplimiento_sla_en_bd(db: Session, ahora: datetime) -> list[tuple[st
         return case(
             (cumplida_en <= vence_en, "cumplidos"),
             (or_(cumplida_en > vence_en, and_(cumplida_en.is_(None), vence_en < ahora)), "no_cumplidos"),
+            else_="en_plazo",
         )
 
     clases = select(

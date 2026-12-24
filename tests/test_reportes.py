@@ -6,6 +6,7 @@ from sqlalchemy import select
 from app.fechas import como_utc
 from app.models import Ticket
 from app.schemas import TicketDetalleResponse, TicketResumenResponse
+from app.services import reportar_cumplimiento_sla
 
 PAYLOAD = {
     "cliente": "ana.gomez@example.com",
@@ -171,3 +172,21 @@ def test_r4_no_cumplido_si_llego_tarde_o_ya_vencio(client, db_session):
     reporte = cumplimiento(client)
     assert totales(reporte, "no_cumplidos") == (4, 5)
     assert totales(reporte, "cumplidos") == (2, 1)
+
+
+def test_r5_en_plazo_si_no_hay_fecha_y_no_vencio(client, db_session):
+    sembrar(db_session, **FUTUROS)
+    # Respondido y sin cerrar: en plazo solo la resolución.
+    sembrar(db_session, **FUTUROS, estado="En proceso", primera_respuesta_en=VENCE_PRIMERA)
+    assert totales(cumplimiento(client), "en_plazo") == (1, 2)
+
+    # S2: en el instante exacto del vencimiento sigue en plazo; un instante después, ya no cumple.
+    sembrar(db_session, sla_primera_respuesta_vence_en=VENCE_PRIMERA, sla_resolucion_vence_en=VENCE_PRIMERA)
+
+    justo = reportar_cumplimiento_sla(db_session, VENCE_PRIMERA).model_dump()
+    assert totales(justo, "en_plazo") == (2, 3)
+    assert totales(justo, "no_cumplidos") == (0, 0)
+
+    despues = reportar_cumplimiento_sla(db_session, VENCE_PRIMERA + INSTANTE).model_dump()
+    assert totales(despues, "en_plazo") == (1, 2)
+    assert totales(despues, "no_cumplidos") == (1, 1)

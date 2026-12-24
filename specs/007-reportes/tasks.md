@@ -65,3 +65,4 @@ Se completa durante la implementación. Anotar cada test que nazca verde, con el
 | T3 | `test_r2_abiertos_por_nivel_devuelve_el_total` | Rojo (`assert None == 0`) | La respuesta no traía `total`. Aplicación 174. |
 | T4 | `test_r3_cumplido_si_la_fecha_no_supera_el_vencimiento` | Rojo (`assert 404 == 200`) | No existía la ruta. Aplicación 175. |
 | T5 | `test_r4_no_cumplido_si_llego_tarde_o_ya_vencio` | Rojo (`(None, None) == (4, 5)`) | La respuesta no traía `no_cumplidos`. Aplicación 176. |
+| T6 | `test_r5_en_plazo_si_no_hay_fecha_y_no_vencio` | Rojo (`(None, None) == (1, 2)`) | La respuesta no traía `en_plazo`. Aplicación 177. |

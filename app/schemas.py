@@ -120,10 +120,11 @@ class AbiertosPorNivelResponse(BaseModel):
 
 
 class CantidadesSla(BaseModel):
-    """Cuántos tickets hay de cada clase en un SLA (MDA-7 R3, R4)."""
+    """Cuántos tickets hay de cada clase en un SLA (MDA-7 R3 a R5)."""
 
     cumplidos: int
     no_cumplidos: int
+    en_plazo: int
 
 
 class CumplimientoDeSla(BaseModel):
