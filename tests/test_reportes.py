@@ -290,3 +290,22 @@ def test_r10_detalle_por_prioridad_siempre_con_las_cuatro(client, db_session):
     assert totales(reporte, "no_cumplidos") == (1, 2)
     assert totales(reporte, "en_plazo") == (1, 1)
     assert totales(reporte, "porcentaje_cumplimiento") == (75, 50)
+
+
+def test_r11_los_reportes_no_cambian_los_tickets(client, db_session):
+    # Con los dos plazos vencidos y sin marcas: lo que la revisión de SLA marcaría y escalaría.
+    ids = [
+        sembrar(db_session, **PASADOS, estado=estado)
+        for estado in ("Abierto", "En proceso", "Derivado", "Bloqueado", "Cerrado")
+    ]
+
+    def foto():
+        """Todas las columnas de todos los tickets, releídas de la base."""
+        tickets = [leer(db_session, ticket_id) for ticket_id in ids]
+        return [{c.key: getattr(ticket, c.key) for c in Ticket.__table__.columns} for ticket in tickets]
+
+    antes = foto()
+    abiertos_por_nivel(client)
+    assert foto() == antes
+    cumplimiento(client)
+    assert foto() == antes
