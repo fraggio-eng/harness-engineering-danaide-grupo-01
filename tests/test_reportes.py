@@ -150,3 +150,24 @@ def test_r3_cumplido_si_la_fecha_no_supera_el_vencimiento(client, db_session):
     cerrado(VENCE_PRIMERA + INSTANTE, VENCE_RESOLUCION)
 
     assert totales(cumplimiento(client), "cumplidos") == (3, 4)
+
+
+A_TIEMPO = {"primera_respuesta_en": VENCE_PRIMERA, "fecha_cierre": VENCE_RESOLUCION}
+TARDE = {"primera_respuesta_en": VENCE_PRIMERA + INSTANTE, "fecha_cierre": VENCE_RESOLUCION + INSTANTE}
+MARCAS = {"sla_primera_respuesta_vencida": True, "sla_resolucion_vencida": True}
+
+
+def test_r4_no_cumplido_si_llego_tarde_o_ya_vencio(client, db_session):
+    # No cumplen ninguno de los dos: tarde sin marca, tarde con marca, y sin fecha con el plazo vencido.
+    sembrar(db_session, **PASADOS, **TARDE, estado="Cerrado")
+    sembrar(db_session, **PASADOS, **TARDE, **MARCAS, estado="Cerrado")
+    sembrar(db_session, **PASADOS)
+    sembrar(db_session, **PASADOS, estado="Bloqueado")
+    # Respondido a tiempo y sin cerrar: no cumple solo la resolución.
+    sembrar(db_session, **PASADOS, estado="En proceso", primera_respuesta_en=VENCE_PRIMERA)
+    # La marca no decide: con las fechas a tiempo, cumple los dos.
+    sembrar(db_session, **PASADOS, **A_TIEMPO, **MARCAS, estado="Cerrado")
+
+    reporte = cumplimiento(client)
+    assert totales(reporte, "no_cumplidos") == (4, 5)
+    assert totales(reporte, "cumplidos") == (2, 1)

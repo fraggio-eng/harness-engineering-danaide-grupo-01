@@ -146,7 +146,9 @@ def reportar_cumplimiento_sla(db: Session, ahora: datetime) -> CumplimientoSlaRe
         resolucion[clase_resolucion] += cantidad
 
     def armar(conteo: Counter) -> CumplimientoDeSla:
-        return CumplimientoDeSla(total=CantidadesSla(cumplidos=conteo["cumplidos"]))
+        return CumplimientoDeSla(
+            total=CantidadesSla(cumplidos=conteo["cumplidos"], no_cumplidos=conteo["no_cumplidos"])
+        )
 
     return CumplimientoSlaResponse(primera_respuesta=armar(primera_respuesta), resolucion=armar(resolucion))
 

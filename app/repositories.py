@@ -166,7 +166,10 @@ def contar_cumplimiento_sla_en_bd(db: Session, ahora: datetime) -> list[tuple[st
     """
 
     def clase(vence_en, cumplida_en):
-        return case((cumplida_en <= vence_en, "cumplidos"))
+        return case(
+            (cumplida_en <= vence_en, "cumplidos"),
+            (or_(cumplida_en > vence_en, and_(cumplida_en.is_(None), vence_en < ahora)), "no_cumplidos"),
+        )
 
     clases = select(
         clase(Ticket.sla_primera_respuesta_vence_en, Ticket.primera_respuesta_en).label("primera_respuesta"),
