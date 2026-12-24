@@ -119,6 +119,25 @@ class AbiertosPorNivelResponse(BaseModel):
     total: int
 
 
+class CantidadesSla(BaseModel):
+    """Cuántos tickets hay de cada clase en un SLA (MDA-7 R3)."""
+
+    cumplidos: int
+
+
+class CumplimientoDeSla(BaseModel):
+    """Cumplimiento de un SLA (MDA-7)."""
+
+    total: CantidadesSla
+
+
+class CumplimientoSlaResponse(BaseModel):
+    """Esquema de salida del reporte de cumplimiento, con cada SLA por separado (MDA-7)."""
+
+    primera_respuesta: CumplimientoDeSla
+    resolucion: CumplimientoDeSla
+
+
 class TicketResumenResponse(BaseModel):
     """Esquema de salida para cada ítem del listado de tickets (R9 + id; MDA-5 R9)."""
 

@@ -158,6 +158,24 @@ def contar_abiertos_por_nivel_en_bd(db: Session) -> dict[int, int]:
     return {nivel: cantidad for nivel, cantidad in filas}
 
 
+def contar_cumplimiento_sla_en_bd(db: Session, ahora: datetime) -> list[tuple[str | None, str | None, int]]:
+    """Clasifica cada ticket en los dos SLA a la fecha `ahora`, según sus fechas guardadas, y cuenta cada combinación (MDA-7).
+
+    Devuelve filas (clase de primera respuesta, clase de resolución, cantidad). Sin clase, el ticket no se cuenta.
+    Agrupa sobre una subconsulta: PostgreSQL puede rechazar agrupar por un CASE con parámetros repetidos.
+    """
+
+    def clase(vence_en, cumplida_en):
+        return case((cumplida_en <= vence_en, "cumplidos"))
+
+    clases = select(
+        clase(Ticket.sla_primera_respuesta_vence_en, Ticket.primera_respuesta_en).label("primera_respuesta"),
+        clase(Ticket.sla_resolucion_vence_en, Ticket.fecha_cierre).label("resolucion"),
+    ).subquery()
+    grupo = (clases.c.primera_respuesta, clases.c.resolucion)
+    return [tuple(fila) for fila in db.execute(select(*grupo, func.count()).group_by(*grupo))]
+
+
 def listar_tickets_ordenados_en_bd(
     db: Session,
     estado: str | None = None,

@@ -1,3 +1,4 @@
+from collections import Counter
 from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
@@ -7,6 +8,7 @@ from app.repositories import (
     asignar_ticket_en_bd,
     cerrar_ticket_en_bd,
     contar_abiertos_por_nivel_en_bd,
+    contar_cumplimiento_sla_en_bd,
     crear_respuesta_en_bd,
     crear_ticket_en_bd,
     escalar_ticket_en_bd,
@@ -20,6 +22,9 @@ from app.schemas import (
     PRIORIDADES_VALIDAS,
     AbiertosDeNivel,
     AbiertosPorNivelResponse,
+    CantidadesSla,
+    CumplimientoDeSla,
+    CumplimientoSlaResponse,
     RespuestaCreate,
     RevisionSlaResponse,
     TicketAsignacion,
@@ -131,6 +136,19 @@ def reportar_abiertos_por_nivel(db: Session) -> AbiertosPorNivelResponse:
         AbiertosDeNivel(nivel=nivel, cantidad=cantidades.get(nivel, 0)) for nivel in map(int, NIVELES_VALIDOS)
     ]
     return AbiertosPorNivelResponse(niveles=niveles, total=sum(fila.cantidad for fila in niveles))
+
+
+def reportar_cumplimiento_sla(db: Session, ahora: datetime) -> CumplimientoSlaResponse:
+    """Cuenta el cumplimiento de los dos SLA a la fecha `ahora`, con las fechas guardadas (MDA-7)."""
+    primera_respuesta, resolucion = Counter(), Counter()
+    for clase_primera, clase_resolucion, cantidad in contar_cumplimiento_sla_en_bd(db, ahora):
+        primera_respuesta[clase_primera] += cantidad
+        resolucion[clase_resolucion] += cantidad
+
+    def armar(conteo: Counter) -> CumplimientoDeSla:
+        return CumplimientoDeSla(total=CantidadesSla(cumplidos=conteo["cumplidos"]))
+
+    return CumplimientoSlaResponse(primera_respuesta=armar(primera_respuesta), resolucion=armar(resolucion))
 
 
 def listar_tickets(

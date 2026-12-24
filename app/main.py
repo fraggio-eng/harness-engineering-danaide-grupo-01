@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 
 from fastapi import Depends, FastAPI, HTTPException, status
 from sqlalchemy.orm import Session
@@ -6,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db, init_db
 from app.schemas import (
     AbiertosPorNivelResponse,
+    CumplimientoSlaResponse,
     RespuestaCreate,
     RespuestaResponse,
     RevisionSlaResponse,
@@ -28,6 +30,7 @@ from app.services import (
     listar_tickets,
     registrar_ticket,
     reportar_abiertos_por_nivel,
+    reportar_cumplimiento_sla,
     responder_ticket,
     revisar_sla,
 )
@@ -103,6 +106,14 @@ def revisar_sla_de_tickets(db: Session = Depends(get_db)):
 )
 def obtener_reporte_de_abiertos_por_nivel(db: Session = Depends(get_db)):
     return reportar_abiertos_por_nivel(db)
+
+
+@app.get(
+    "/reportes/cumplimiento-sla",
+    response_model=CumplimientoSlaResponse,
+)
+def obtener_reporte_de_cumplimiento_sla(db: Session = Depends(get_db)):
+    return reportar_cumplimiento_sla(db, datetime.now(timezone.utc))
 
 
 @app.post(

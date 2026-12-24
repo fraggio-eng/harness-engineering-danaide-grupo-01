@@ -109,3 +109,44 @@ def test_r2_abiertos_por_nivel_devuelve_el_total(client, db_session):
         sembrar(db_session, estado="Cerrado", nivel=nivel)
 
     assert abiertos_por_nivel(client)["total"] == 4
+
+
+# Fechas fijas y lejanas de hoy: el resultado no depende de cuándo se corren los tests.
+VENCE_PRIMERA = datetime(2020, 1, 10, 12, 0, tzinfo=timezone.utc)
+VENCE_RESOLUCION = VENCE_PRIMERA + timedelta(days=1)
+FUTURO = datetime(2999, 1, 1, tzinfo=timezone.utc)
+INSTANTE = timedelta(microseconds=1)
+PASADOS = {"sla_primera_respuesta_vence_en": VENCE_PRIMERA, "sla_resolucion_vence_en": VENCE_RESOLUCION}
+FUTUROS = {"sla_primera_respuesta_vence_en": FUTURO, "sla_resolucion_vence_en": FUTURO}
+
+
+def cumplimiento(client):
+    response = client.get("/reportes/cumplimiento-sla")
+    assert response.status_code == 200
+    return response.json()
+
+
+def totales(reporte, campo):
+    """Ese campo en el total de primera respuesta y en el de resolución."""
+    return tuple(reporte[sla]["total"].get(campo) for sla in ("primera_respuesta", "resolucion"))
+
+
+def test_r3_cumplido_si_la_fecha_no_supera_el_vencimiento(client, db_session):
+    def cerrado(primera_respuesta_en, fecha_cierre):
+        sembrar(
+            db_session,
+            **PASADOS,
+            estado="Cerrado",
+            primera_respuesta_en=primera_respuesta_en,
+            fecha_cierre=fecha_cierre,
+        )
+
+    # Los dos antes; los dos en el instante exacto.
+    cerrado(VENCE_PRIMERA - INSTANTE, VENCE_RESOLUCION - INSTANTE)
+    cerrado(VENCE_PRIMERA, VENCE_RESOLUCION)
+    # Cada SLA por separado: uno cumple solo la primera respuesta y dos cumplen solo la resolución.
+    cerrado(VENCE_PRIMERA, VENCE_RESOLUCION + INSTANTE)
+    cerrado(VENCE_PRIMERA + INSTANTE, VENCE_RESOLUCION)
+    cerrado(VENCE_PRIMERA + INSTANTE, VENCE_RESOLUCION)
+
+    assert totales(cumplimiento(client), "cumplidos") == (3, 4)
