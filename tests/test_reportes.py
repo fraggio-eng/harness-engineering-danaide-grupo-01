@@ -99,3 +99,13 @@ def test_r1_abiertos_por_nivel_cuenta_no_cerrados(client, db_session):
         sembrar(db_session, estado="Cerrado", nivel=nivel)
 
     assert niveles() == [(1, 4), (2, 0), (3, 1)]
+
+
+def test_r2_abiertos_por_nivel_devuelve_el_total(client, db_session):
+    assert abiertos_por_nivel(client).get("total") == 0
+
+    for estado, nivel in (("Abierto", 1), ("Bloqueado", 1), ("En proceso", 2), ("Derivado", 3)):
+        sembrar(db_session, estado=estado, nivel=nivel)
+        sembrar(db_session, estado="Cerrado", nivel=nivel)
+
+    assert abiertos_por_nivel(client)["total"] == 4

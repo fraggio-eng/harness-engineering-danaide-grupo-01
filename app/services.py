@@ -125,12 +125,12 @@ def revisar_sla(db: Session) -> RevisionSlaResponse:
 
 
 def reportar_abiertos_por_nivel(db: Session) -> AbiertosPorNivelResponse:
-    """Cuenta los tickets no Cerrados de los tres niveles, con 0 en los que no tienen ninguno (MDA-7)."""
+    """Cuenta los tickets no Cerrados de los tres niveles, con 0 en los que no tienen ninguno, y el total (MDA-7)."""
     cantidades = contar_abiertos_por_nivel_en_bd(db)
     niveles = [
         AbiertosDeNivel(nivel=nivel, cantidad=cantidades.get(nivel, 0)) for nivel in map(int, NIVELES_VALIDOS)
     ]
-    return AbiertosPorNivelResponse(niveles=niveles)
+    return AbiertosPorNivelResponse(niveles=niveles, total=sum(fila.cantidad for fila in niveles))
 
 
 def listar_tickets(

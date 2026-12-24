@@ -113,9 +113,10 @@ class AbiertosDeNivel(BaseModel):
 
 
 class AbiertosPorNivelResponse(BaseModel):
-    """Esquema de salida del reporte de abiertos por nivel (MDA-7 R1)."""
+    """Esquema de salida del reporte de abiertos por nivel (MDA-7 R1, R2)."""
 
     niveles: list[AbiertosDeNivel]
+    total: int
 
 
 class TicketResumenResponse(BaseModel):
