@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import and_, case, not_, or_, select, update
+from sqlalchemy import and_, case, func, not_, null, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.models import Respuesta, Ticket
@@ -148,6 +148,41 @@ def revisar_sla_en_bd(db: Session, ahora: datetime) -> tuple[int, int]:
     db.commit()
     db.expire_all()
     return escalados + solo_marcados, escalados
+
+
+def contar_abiertos_por_nivel_en_bd(db: Session) -> dict[int, int]:
+    """Cuenta los tickets no Cerrados de cada nivel. Un nivel sin tickets no aparece (MDA-7 R1)."""
+    filas = db.execute(
+        select(Ticket.nivel, func.count()).where(Ticket.estado != "Cerrado").group_by(Ticket.nivel)
+    )
+    return {nivel: cantidad for nivel, cantidad in filas}
+
+
+def contar_cumplimiento_sla_en_bd(db: Session, ahora: datetime) -> list[tuple[str, str | None, str | None, int]]:
+    """Clasifica cada ticket en los dos SLA a la fecha `ahora`, según sus fechas guardadas, y cuenta cada combinación (MDA-7).
+
+    Devuelve filas (prioridad, clase de primera respuesta, clase de resolución, cantidad). Sin vencimiento guardado, la clase es None.
+    Agrupa sobre una subconsulta: PostgreSQL puede rechazar agrupar por un CASE con parámetros repetidos.
+    """
+
+    def clase(vence_en, cumplida_en, ya_no_llega):
+        return case(
+            (vence_en.is_(None), null()),
+            (cumplida_en <= vence_en, "cumplidos"),
+            (or_(cumplida_en > vence_en, and_(cumplida_en.is_(None), ya_no_llega)), "no_cumplidos"),
+            else_="en_plazo",
+        )
+
+    primera_vence_en, resolucion_vence_en = Ticket.sla_primera_respuesta_vence_en, Ticket.sla_resolucion_vence_en
+    # Un Cerrado sin respuesta ya no la va a tener, aunque el plazo no haya pasado (R6).
+    sin_primera_respuesta = or_(primera_vence_en < ahora, Ticket.estado == "Cerrado")
+    clases = select(
+        Ticket.prioridad,
+        clase(primera_vence_en, Ticket.primera_respuesta_en, sin_primera_respuesta).label("primera_respuesta"),
+        clase(resolucion_vence_en, Ticket.fecha_cierre, resolucion_vence_en < ahora).label("resolucion"),
+    ).subquery()
+    grupo = (clases.c.prioridad, clases.c.primera_respuesta, clases.c.resolucion)
+    return [tuple(fila) for fila in db.execute(select(*grupo, func.count()).group_by(*grupo))]
 
 
 def listar_tickets_ordenados_en_bd(

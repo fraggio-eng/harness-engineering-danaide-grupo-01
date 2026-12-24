@@ -10,7 +10,7 @@ La fase en curso es la primera casilla sin marcar.
 - [x] 4 · [MDA-4](../README.md#historias-cargadas-en-jira) SLA por prioridad: vencimientos de primera respuesta y de resolución → [spec](004-sla/spec.md)
 - [x] 5 · [MDA-5](../README.md#historias-cargadas-en-jira) Escalar de nivel (1, 2 y 3) → [spec](005-escalar/spec.md)
 - [x] 6 · [MDA-6](../README.md#historias-cargadas-en-jira) SLA vencido: marcar el ticket y escalarlo → [spec](006-sla-vencido/spec.md)
-- [ ] 7 · [MDA-7](../README.md#historias-cargadas-en-jira) Reportes para operaciones: abiertos por nivel y cumplimiento de SLA
+- [x] 7 · [MDA-7](../README.md#historias-cargadas-en-jira) Reportes para operaciones: abiertos por nivel y cumplimiento de SLA → [spec](007-reportes/spec.md)
 - [ ] 8 · MDA-8 Concurrencia en responder: pasar al patrón de actualización condicional del cierre (detectado al responder)
 
 ## Decisiones que viajan con las fases
@@ -28,7 +28,8 @@ Estados de un ticket: Abierto, En proceso, Derivado, Bloqueado y Cerrado.
   - Baja: 168 horas.
 - **MDA-5.** Escalar de nivel (1, 2 y 3). El estado Derivado entra en esta fase. Es requisito de MDA-6: se hace antes.
 - **MDA-6.** SLA vencido: marcar el ticket y escalarlo. Depende de MDA-1, MDA-4 (vencimientos guardados) y MDA-5 (escalar de nivel). Se hace entera después de MDA-5, sin partirla. Para cambiar el estado usa desde el inicio el patrón de actualización condicional del cierre, para no sumar la carrera de concurrencia que tiene anotada MDA-8.
-- **MDA-7.** Se difiere hasta después de MDA-6: sus reportes leen lo que MDA-6 marca.
+- **MDA-7.** Va después de MDA-6. El cumplimiento de SLA se calcula con las fechas guardadas (vencimientos, primera respuesta y cierre), no con las marcas de MDA-6: así también cuenta los cumplimientos tardíos que ninguna revisión marcó.
 - **MDA-8.** Se difiere: MDA-6 no la necesita si usa el patrón condicional del cierre.
   - Pendiente heredado de MDA-6: probar en PostgreSQL la revisión de SLA, incluidas dos revisiones simultáneas (ver [Registro de MDA-6](006-sla-vencido/tasks.md#t13--verificación-y-revisión)). Se suma a la prueba pendiente de escalar y asignar de MDA-5.
+  - Pendiente heredado de MDA-7: probar en PostgreSQL los dos reportes, abiertos por nivel y cumplimiento de SLA (ver [Registro de MDA-7](007-reportes/tasks.md#t13--verificación-y-revisión)).
 - **Bloqueado** es un estado válido. Queda anotado hasta que aparezca una historia propia. No se agrega a una fase existente.

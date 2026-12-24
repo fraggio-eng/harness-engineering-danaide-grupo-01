@@ -1,13 +1,17 @@
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, StrictStr, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, StrictStr, field_validator
+
+from app.fechas import como_utc
 
 PRIORIDADES_VALIDAS = ("Crítica", "Alta", "Media", "Baja")
 PrioridadTicket = Literal["Crítica", "Alta", "Media", "Baja"]
 ESTADOS_VALIDOS = ("Abierto", "En proceso", "Derivado", "Bloqueado", "Cerrado")
 NIVELES_VALIDOS = ("1", "2", "3")
 """Valores del filtro por nivel, como texto: así llegan en el listado (MDA-5 R11)."""
+FechaUtc = Annotated[datetime, AfterValidator(como_utc)]
+"""Fecha de salida: siempre en UTC, con Z al final y sin recortar fracciones de segundo (MDA-7 R12)."""
 
 
 class TicketCreate(BaseModel):
@@ -84,11 +88,11 @@ class TicketDetalleResponse(BaseModel):
     estado: str
     asignacion: str | None
     nivel: int
-    fecha_creacion: datetime
-    fecha_cierre: datetime | None
-    sla_primera_respuesta_vence_en: datetime | None
-    sla_resolucion_vence_en: datetime | None
-    primera_respuesta_en: datetime | None
+    fecha_creacion: FechaUtc
+    fecha_cierre: FechaUtc | None
+    sla_primera_respuesta_vence_en: FechaUtc | None
+    sla_resolucion_vence_en: FechaUtc | None
+    primera_respuesta_en: FechaUtc | None
     sla_primera_respuesta_vencida: bool
     sla_resolucion_vencida: bool
     respuestas: list[RespuestaResponse]
@@ -101,6 +105,49 @@ class RevisionSlaResponse(BaseModel):
     escalados: int
 
 
+class AbiertosDeNivel(BaseModel):
+    """Cantidad de tickets no Cerrados de un nivel (MDA-7 R1)."""
+
+    nivel: int
+    cantidad: int
+
+
+class AbiertosPorNivelResponse(BaseModel):
+    """Esquema de salida del reporte de abiertos por nivel (MDA-7 R1, R2)."""
+
+    niveles: list[AbiertosDeNivel]
+    total: int
+
+
+class CantidadesSla(BaseModel):
+    """Cuántos tickets hay de cada clase en un SLA y qué porcentaje cumplió (MDA-7 R3 a R8)."""
+
+    cumplidos: int
+    no_cumplidos: int
+    en_plazo: int
+    porcentaje_cumplimiento: float | None
+
+
+class CantidadesDePrioridad(CantidadesSla):
+    """Las cantidades de un SLA para una prioridad (MDA-7 R10)."""
+
+    prioridad: PrioridadTicket
+
+
+class CumplimientoDeSla(BaseModel):
+    """Cumplimiento de un SLA, en total y por prioridad (MDA-7 R10)."""
+
+    total: CantidadesSla
+    por_prioridad: list[CantidadesDePrioridad]
+
+
+class CumplimientoSlaResponse(BaseModel):
+    """Esquema de salida del reporte de cumplimiento, con cada SLA por separado (MDA-7)."""
+
+    primera_respuesta: CumplimientoDeSla
+    resolucion: CumplimientoDeSla
+
+
 class TicketResumenResponse(BaseModel):
     """Esquema de salida para cada ítem del listado de tickets (R9 + id; MDA-5 R9)."""
 
@@ -109,7 +156,7 @@ class TicketResumenResponse(BaseModel):
     id: str
     titulo: str
     descripcion: str
-    fecha_creacion: datetime
+    fecha_creacion: FechaUtc
     prioridad: PrioridadTicket
     asignacion: str | None
     estado: str
