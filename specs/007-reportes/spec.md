@@ -68,4 +68,4 @@ En los ejemplos se usan datos inventados, como el cliente `ana.gomez@example.com
 
 ## Preguntas abiertas
 
-No quedan preguntas abiertas. El equipo confirmó los supuestos S1 a S10. El contexto de MDA-6 suma una nota que remite a este spec, porque anticipaba que los reportes leerían sus marcas.
+No quedan preguntas abiertas. El equipo confirmó los supuestos S1 a S10. El contexto de MDA-6 se corrigió y remite a este spec, porque anticipaba que los reportes leerían sus marcas.

@@ -6,7 +6,7 @@ Este spec describe comportamiento. No elige stack, tablas ni rutas. Esos acuerdo
 
 ## Contexto
 
-Cada ticket guarda desde [MDA-4](../004-sla/spec.md) cuándo vencen su primera respuesta y su resolución. Esta fase revisa esos vencimientos: marca los tickets que no cumplieron y los escala al nivel siguiente, para que los tome alguien con más experiencia. MDA-7 (reportes) lee estas marcas. *Nota: finalmente MDA-7 calcula el cumplimiento con las fechas guardadas, no con las marcas (ver [specs/007-reportes](../007-reportes/spec.md)).*
+Cada ticket guarda desde [MDA-4](../004-sla/spec.md) cuándo vencen su primera respuesta y su resolución. Esta fase revisa esos vencimientos: marca los tickets que no cumplieron y los escala al nivel siguiente, para que los tome alguien con más experiencia. MDA-7 ([reportes](../007-reportes/spec.md)) calcula el cumplimiento con las fechas guardadas, no con estas marcas.
 
 Reglas acordadas:
 

@@ -31,4 +31,5 @@ Estados de un ticket: Abierto, En proceso, Derivado, Bloqueado y Cerrado.
 - **MDA-7.** Va después de MDA-6. El cumplimiento de SLA se calcula con las fechas guardadas (vencimientos, primera respuesta y cierre), no con las marcas de MDA-6: así también cuenta los cumplimientos tardíos que ninguna revisión marcó.
 - **MDA-8.** Se difiere: MDA-6 no la necesita si usa el patrón condicional del cierre.
   - Pendiente heredado de MDA-6: probar en PostgreSQL la revisión de SLA, incluidas dos revisiones simultáneas (ver [Registro de MDA-6](006-sla-vencido/tasks.md#t13--verificación-y-revisión)). Se suma a la prueba pendiente de escalar y asignar de MDA-5.
+  - Pendiente heredado de MDA-7: probar en PostgreSQL los dos reportes, abiertos por nivel y cumplimiento de SLA (ver [Registro de MDA-7](007-reportes/tasks.md#t13--verificación-y-revisión)).
 - **Bloqueado** es un estado válido. Queda anotado hasta que aparezca una historia propia. No se agrega a una fase existente.

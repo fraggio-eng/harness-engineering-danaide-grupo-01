@@ -75,13 +75,16 @@ Se completa durante la implementación. Anotar cada test que nazca verde, con el
 
 ### T13 · Verificación y revisión
 
-Los 5 comandos de validación dieron verde (aplicación 185, total 282). Eval de los specs: 100/100. Control manual: están los 12 criterios con test en `tests/test_reportes.py` y no se modificó ningún test existente.
+Los 5 comandos de validación dieron verde antes de la revisión y después de los ajustes (aplicación 185, total 282). Eval de los specs: 100/100. Control manual: están los 12 criterios con test en `tests/test_reportes.py` y no se modificó ningún test existente.
 
 Prueba de humo con Docker: no se corrió. Los reportes quedan sin probar en PostgreSQL.
 
-Hallazgos del subagente `revisor` (base `MDA-1-cierre-vero`). Nada bloquea el merge ni se encontraron errores de cálculo. Quedan a decidir por el equipo:
+Hallazgos del subagente `revisor` (base `MDA-1-cierre-vero`). Nada bloquea el merge ni se encontraron errores de cálculo. Se arreglaron dos:
 
-1. El pendiente de MDA-8 en el backlog no nombra la prueba de los reportes en PostgreSQL.
-2. En el contexto del spec de MDA-6, la frase original y la nota que la corrige se contradicen.
-3. Con S10, 1999 cumplidos de 2000 se muestra como 100 y 1 de 3000 como 0.
-4. Carrera entre responder y cerrar (anterior a esta fase, anotada en MDA-8): una respuesta guardada justo después del cierre y antes del vencimiento cuenta como cumplida.
+1. El pendiente de MDA-8 en el backlog no nombraba la prueba de los reportes en PostgreSQL. Sumado.
+2. En el contexto del spec de MDA-6, la frase original y la nota que la corregía se contradecían. Quedó una sola frase.
+
+| Tema de equipo | Decisión |
+| :--- | :--- |
+| Con S10, 1999 cumplidos de 2000 se muestra como 100 y 1 de 3000 como 0 | Se acepta: las cantidades que acompañan al porcentaje lo aclaran |
+| Carrera entre responder y cerrar, anterior a esta fase: una respuesta guardada justo después del cierre y antes del vencimiento cuenta como cumplida | Se acepta hasta MDA-8 |
