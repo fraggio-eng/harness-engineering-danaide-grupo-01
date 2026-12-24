@@ -190,3 +190,17 @@ def test_r5_en_plazo_si_no_hay_fecha_y_no_vencio(client, db_session):
     despues = reportar_cumplimiento_sla(db_session, VENCE_PRIMERA + INSTANTE).model_dump()
     assert totales(despues, "en_plazo") == (1, 2)
     assert totales(despues, "no_cumplidos") == (1, 1)
+
+
+def test_r6_cerrado_sin_respuesta_no_cumple_primera_respuesta(client, db_session):
+    # Cerrado antes de los dos vencimientos y sin respuesta: la resolución sí se cumple.
+    sembrar(db_session, **FUTUROS, estado="Cerrado", fecha_cierre=VENCE_RESOLUCION)
+    # Cerrado con respuesta a tiempo: cumple los dos.
+    sembrar(db_session, **FUTUROS, **A_TIEMPO, estado="Cerrado")
+    # Sin respuesta y sin cerrar: sigue en plazo.
+    sembrar(db_session, **FUTUROS, estado="Bloqueado")
+
+    reporte = cumplimiento(client)
+    assert totales(reporte, "no_cumplidos") == (1, 0)
+    assert totales(reporte, "cumplidos") == (1, 2)
+    assert totales(reporte, "en_plazo") == (1, 1)

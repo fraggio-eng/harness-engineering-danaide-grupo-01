@@ -165,16 +165,19 @@ def contar_cumplimiento_sla_en_bd(db: Session, ahora: datetime) -> list[tuple[st
     Agrupa sobre una subconsulta: PostgreSQL puede rechazar agrupar por un CASE con parámetros repetidos.
     """
 
-    def clase(vence_en, cumplida_en):
+    def clase(vence_en, cumplida_en, ya_no_llega):
         return case(
             (cumplida_en <= vence_en, "cumplidos"),
-            (or_(cumplida_en > vence_en, and_(cumplida_en.is_(None), vence_en < ahora)), "no_cumplidos"),
+            (or_(cumplida_en > vence_en, and_(cumplida_en.is_(None), ya_no_llega)), "no_cumplidos"),
             else_="en_plazo",
         )
 
+    primera_vence_en, resolucion_vence_en = Ticket.sla_primera_respuesta_vence_en, Ticket.sla_resolucion_vence_en
+    # Un Cerrado sin respuesta ya no la va a tener, aunque el plazo no haya pasado (R6).
+    sin_primera_respuesta = or_(primera_vence_en < ahora, Ticket.estado == "Cerrado")
     clases = select(
-        clase(Ticket.sla_primera_respuesta_vence_en, Ticket.primera_respuesta_en).label("primera_respuesta"),
-        clase(Ticket.sla_resolucion_vence_en, Ticket.fecha_cierre).label("resolucion"),
+        clase(primera_vence_en, Ticket.primera_respuesta_en, sin_primera_respuesta).label("primera_respuesta"),
+        clase(resolucion_vence_en, Ticket.fecha_cierre, resolucion_vence_en < ahora).label("resolucion"),
     ).subquery()
     grupo = (clases.c.primera_respuesta, clases.c.resolucion)
     return [tuple(fila) for fila in db.execute(select(*grupo, func.count()).group_by(*grupo))]
