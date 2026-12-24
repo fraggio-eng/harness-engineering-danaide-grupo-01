@@ -60,3 +60,4 @@ Se completa durante la implementación. Anotar cada test que nazca verde, con el
 
 | Tarea | Test | Resultado del primer intento | Motivo |
 | :--- | :--- | :--- | :--- |
+| T1 | `test_r12_fechas_en_utc_con_z` | Rojo (la fecha de alta no termina en Z) | Las fechas salían como las devuelve la base, sin zona. Aplicación 172. |

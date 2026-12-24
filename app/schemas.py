@@ -1,13 +1,17 @@
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, StrictStr, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, StrictStr, field_validator
+
+from app.fechas import como_utc
 
 PRIORIDADES_VALIDAS = ("Crítica", "Alta", "Media", "Baja")
 PrioridadTicket = Literal["Crítica", "Alta", "Media", "Baja"]
 ESTADOS_VALIDOS = ("Abierto", "En proceso", "Derivado", "Bloqueado", "Cerrado")
 NIVELES_VALIDOS = ("1", "2", "3")
 """Valores del filtro por nivel, como texto: así llegan en el listado (MDA-5 R11)."""
+FechaUtc = Annotated[datetime, AfterValidator(como_utc)]
+"""Fecha de salida: siempre en UTC, con Z al final y sin recortar fracciones de segundo (MDA-7 R12)."""
 
 
 class TicketCreate(BaseModel):
@@ -84,11 +88,11 @@ class TicketDetalleResponse(BaseModel):
     estado: str
     asignacion: str | None
     nivel: int
-    fecha_creacion: datetime
-    fecha_cierre: datetime | None
-    sla_primera_respuesta_vence_en: datetime | None
-    sla_resolucion_vence_en: datetime | None
-    primera_respuesta_en: datetime | None
+    fecha_creacion: FechaUtc
+    fecha_cierre: FechaUtc | None
+    sla_primera_respuesta_vence_en: FechaUtc | None
+    sla_resolucion_vence_en: FechaUtc | None
+    primera_respuesta_en: FechaUtc | None
     sla_primera_respuesta_vencida: bool
     sla_resolucion_vencida: bool
     respuestas: list[RespuestaResponse]
@@ -109,7 +113,7 @@ class TicketResumenResponse(BaseModel):
     id: str
     titulo: str
     descripcion: str
-    fecha_creacion: datetime
+    fecha_creacion: FechaUtc
     prioridad: PrioridadTicket
     asignacion: str | None
     estado: str

@@ -1,0 +1,79 @@
+"""MDA-7: reportes para operaciones (specs/007-reportes/spec.md)."""
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy import select
+
+from app.fechas import como_utc
+from app.models import Ticket
+from app.schemas import TicketDetalleResponse, TicketResumenResponse
+
+PAYLOAD = {
+    "cliente": "ana.gomez@example.com",
+    "titulo": "Sin acceso a la VPN",
+    "categoria": "Redes",
+    "prioridad": "Media",
+    "descripcion": "La conexión se corta al iniciar sesión.",
+}
+
+FECHAS = (
+    "fecha_creacion",
+    "fecha_cierre",
+    "sla_primera_respuesta_vence_en",
+    "sla_resolucion_vence_en",
+    "primera_respuesta_en",
+)
+
+
+def sembrar(db_session, **campos):
+    """Guarda un ticket directo en la base, con los datos del alta y los campos informados."""
+    ticket = Ticket(**{**PAYLOAD, **campos})
+    db_session.add(ticket)
+    db_session.commit()
+    return ticket.id
+
+
+def leer(db_session, ticket_id):
+    """Relee el ticket de la base, sin usar lo que la sesión tenga en memoria."""
+    db_session.expire_all()
+    return db_session.scalar(select(Ticket).where(Ticket.id == ticket_id))
+
+
+def test_r12_fechas_en_utc_con_z(client, db_session):
+    creado = client.post("/tickets", json=PAYLOAD).json()
+    url = f"/tickets/{creado['id']}"
+
+    def verificar(devuelto, con_valor):
+        """Cada fecha con valor sale con Z y es la guardada; las demás salen vacías."""
+        guardado = leer(db_session, creado["id"])
+        for campo in FECHAS:
+            if campo in con_valor:
+                assert devuelto[campo].endswith("Z"), campo
+                assert datetime.fromisoformat(devuelto[campo]) == como_utc(getattr(guardado, campo)), campo
+            else:
+                assert devuelto.get(campo) is None, campo
+
+    del_alta = {"fecha_creacion", "sla_primera_respuesta_vence_en", "sla_resolucion_vence_en"}
+    persona = {"asignacion": "Operador Ejemplo"}
+    verificar(creado, del_alta)
+    verificar(client.get(url).json(), del_alta)
+    verificar(client.get("/tickets").json()[0], {"fecha_creacion"})
+    verificar(client.post(f"{url}/asignacion", json=persona).json(), del_alta)
+    verificar(client.post(f"{url}/escalamiento").json(), del_alta)
+    client.post(f"{url}/asignacion", json=persona)
+    assert client.post(f"{url}/respuestas", json={"texto": "Revisamos el acceso."}).status_code == 201
+    verificar(client.post(f"{url}/cierre").json(), set(FECHAS))
+
+    # Las fracciones de segundo no se recortan.
+    con_fraccion = sembrar(db_session, fecha_creacion=datetime(2026, 1, 5, 9, 30, 0, 123456, tzinfo=timezone.utc))
+    assert client.get(f"/tickets/{con_fraccion}").json()["fecha_creacion"] == "2026-01-05T09:30:00.123456Z"
+
+    # Una base que guarda la zona puede devolver otra: SQLite no, por eso se prueba sobre los esquemas.
+    otra_zona = datetime(2026, 1, 5, 9, 30, tzinfo=timezone(timedelta(hours=-3)))
+    ticket = {
+        **creado,
+        **{campo: otra_zona for campo in FECHAS},
+    }
+    for esquema in (TicketDetalleResponse, TicketResumenResponse):
+        salida = esquema.model_validate(ticket).model_dump(mode="json")
+        for campo in set(FECHAS) & set(salida):
+            assert salida[campo] == "2026-01-05T12:30:00Z", campo
