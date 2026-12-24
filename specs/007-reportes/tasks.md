@@ -72,3 +72,16 @@ Se completa durante la implementación. Anotar cada test que nazca verde, con el
 | T10 | `test_r8_porcentaje_vacio_si_no_hay_nada_para_medir` | Rojo (`(0.0, 0.0) == (None, None)`) | Devolvía 0 en lugar de vacío. Aplicación 183. |
 | T11 | `test_r10_detalle_por_prioridad_siempre_con_las_cuatro` | Rojo (ninguna fila en lugar de cuatro) | La respuesta no traía `por_prioridad`. Aplicación 184. |
 | T12 | `test_r11_los_reportes_no_cambian_los_tickets` | **Nació verde** (previsto) | Los reportes solo leen: no hay un rojo honesto. Se comprobó que detecta el error: con cada reporte, por turno, ejecutando la revisión de SLA, dio rojo las dos veces (los tickets cambian). Después se restauró. Aplicación 185. |
+
+### T13 · Verificación y revisión
+
+Los 5 comandos de validación dieron verde (aplicación 185, total 282). Eval de los specs: 100/100. Control manual: están los 12 criterios con test en `tests/test_reportes.py` y no se modificó ningún test existente.
+
+Prueba de humo con Docker: no se corrió. Los reportes quedan sin probar en PostgreSQL.
+
+Hallazgos del subagente `revisor` (base `MDA-1-cierre-vero`). Nada bloquea el merge ni se encontraron errores de cálculo. Quedan a decidir por el equipo:
+
+1. El pendiente de MDA-8 en el backlog no nombra la prueba de los reportes en PostgreSQL.
+2. En el contexto del spec de MDA-6, la frase original y la nota que la corrige se contradicen.
+3. Con S10, 1999 cumplidos de 2000 se muestra como 100 y 1 de 3000 como 0.
+4. Carrera entre responder y cerrar (anterior a esta fase, anotada en MDA-8): una respuesta guardada justo después del cierre y antes del vencimiento cuenta como cumplida.
